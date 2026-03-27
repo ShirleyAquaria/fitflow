@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitFlow Console - Routine Creator</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    
+    <script id="tailwind-config">
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#8DA399",
+                        "primary-dim": "#3e594e",
+                        "primary-container": "#cbe9db",
+                        secondary: "#4d6271",
+                        "secondary-container": "#cfe5f7",
+                        background: "#f8faf9",
+                        surface: "#f8faf9",
+                        "on-surface": "#2d3433",
+                        "on-surface-variant": "#596060"
+                    },
+                    fontFamily: {
+                        headline: ["Plus Jakarta Sans"],
+                        body: ["Manrope"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "1rem",
+                        "lg": "2rem",
+                        "xl": "3rem",
+                        "full": "9999px"
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            font-family: 'Manrope', sans-serif;
+        }
+        .signature-gradient {
+            background: linear-gradient(135deg, #8DA399 0%, #3e594e 100%);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface min-h-screen">
+    <div id="app" class="max-w-6xl mx-auto px-6 py-8">
+        <!-- Header -->
+        <header class="mb-8">
+            <h1 class="font-headline text-4xl font-extrabold text-primary mb-2">FitFlow Console</h1>
+            <p class="text-on-surface-variant">Create and manage fitness routines</p>
+        </header>
+
+        <!-- Main Content -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Editor Panel -->
+            <div class="space-y-6">
+                <!-- Routine Info -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-outline-variant/10">
+                    <h2 class="font-headline text-xl font-bold mb-4">Routine Info</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Routine Name</label>
+                            <input type="text" id="routineName" class="w-full px-4 py-3 rounded-lg border border-outline-variant/20 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all" placeholder="e.g., Energy Boost HIIT">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Description</label>
+                            <textarea id="routineDescription" rows="3" class="w-full px-4 py-3 rounded-lg border border-outline-variant/20 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all" placeholder="Describe this routine..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sessions Editor -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-outline-variant/10">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="font-headline text-xl font-bold">Sessions</h2>
+                        <button onclick="addSession()" class="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-full hover:opacity-90 transition-opacity">
+                            <span class="material-symbols-outlined text-sm">add</span>
+                            <span class="text-sm font-medium">Add Session</span>
+                        </button>
+                    </div>
+                    <div id="sessionsList" class="space-y-4">
+                        <!-- Sessions will be added here -->
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex gap-4">
+                    <button onclick="exportRoutine()" class="flex-1 signature-gradient text-white px-6 py-4 rounded-full font-headline font-bold text-lg shadow-lg hover:opacity-90 transition-all active:scale-95 flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined">download</span>
+                        Export Routine
+                    </button>
+                    <button onclick="importRoutine()" class="px-6 py-4 bg-surface-container-low text-primary rounded-full font-headline font-bold text-lg border-2 border-primary hover:bg-primary/5 transition-all">
+                        Import
+                    </button>
+                    <input type="file" id="importFile" accept=".json,.routine" class="hidden" onchange="handleImport(event)">
+                </div>
+            </div>
+
+            <!-- Preview Panel -->
+            <div class="space-y-6">
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-outline-variant/10 sticky top-8">
+                    <h2 class="font-headline text-xl font-bold mb-4">Preview</h2>
+                    
+                    <!-- Preview Card -->
+                    <div class="aspect-[16/9] rounded-xl bg-gradient-to-br from-primary-container to-primary mb-4 overflow-hidden relative">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                        <div class="absolute bottom-6 left-6 right-6 text-white">
+                            <h3 id="previewName" class="font-headline text-2xl font-bold mb-1">Routine Name</h3>
+                            <p id="previewSessions" class="text-sm opacity-90">0 sessions</p>
+                        </div>
+                    </div>
+
+                    <!-- Session List Preview -->
+                    <div class="space-y-2 max-h-96 overflow-y-auto">
+                        <h4 class="font-headline text-sm font-bold text-primary uppercase tracking-wider mb-3">Movement Sequence</h4>
+                        <div id="previewList" class="space-y-2">
+                            <!-- Preview items will be added here -->
+                        </div>
+                    </div>
+
+                    <!-- Stats -->
+                    <div class="mt-6 pt-6 border-t border-outline-variant/10">
+                        <div class="grid grid-cols-3 gap-4">
+                            <div class="text-center">
+                                <div id="statTotalSessions" class="font-headline text-2xl font-bold text-primary">0</div>
+                                <div class="text-xs text-on-surface-variant uppercase tracking-wider">Sessions</div>
+                            </div>
+                            <div class="text-center">
+                                <div id="statTotalTime" class="font-headline text-2xl font-bold text-primary">0</div>
+                                <div class="text-xs text-on-surface-variant uppercase tracking-wider">Minutes</div>
+                            </div>
+                            <div class="text-center">
+                                <div id="statMovements" class="font-headline text-2xl font-bold text-primary">0</div>
+                                <div class="text-xs text-on-surface-variant uppercase tracking-wider">Movements</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let sessions = [];
+        let sessionIdCounter = 0;
+
+        // Add a new session
+        function addSession(type = 'movement') {
+            const session = {
+                id: `session-${sessionIdCounter++}`,
+                type: type,
+                name: type === 'movement' ? 'New Movement' : 'Rest',
+                duration: type === 'movement' ? null : 30,
+                restAfter: 15,
+                mediaPath: null,
+                mediaType: null,
+                audioLabel: '',
+                order: sessions.length
+            };
+            sessions.push(session);
+            renderSessions();
+            updatePreview();
+        }
+
+        // Remove a session
+        function removeSession(index) {
+            sessions.splice(index, 1);
+            sessions.forEach((s, i) => s.order = i);
+            renderSessions();
+            updatePreview();
+        }
+
+        // Update session
+        function updateSession(index, field, value) {
+            sessions[index][field] = value;
+            updatePreview();
+        }
+
+        // Move session up/down
+        function moveSession(index, direction) {
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= sessions.length) return;
+            [sessions[index], sessions[newIndex]] = [sessions[newIndex], sessions[index]];
+            sessions.forEach((s, i) => s.order = i);
+            renderSessions();
+            updatePreview();
+        }
+
+        // Handle media upload
+        function handleMediaUpload(index, event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                sessions[index].mediaData = e.target.result;
+                sessions[index].mediaType = file.type.startsWith('video') ? 'video' : 
+                                           file.type.includes('gif') ? 'gif' : 'image';
+                renderSessions();
+                updatePreview();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Render sessions editor
+        function renderSessions() {
+            const container = document.getElementById('sessionsList');
+            container.innerHTML = sessions.map((session, index) => `
+                <div class="border border-outline-variant/10 rounded-lg p-4 ${session.type === 'rest' ? 'bg-surface-container-low italic' : 'bg-white'}">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full ${session.type === 'rest' ? 'bg-surface-variant' : 'bg-primary-container'} flex items-center justify-center font-headline font-bold text-sm">
+                                ${index + 1}
+                            </div>
+                            <select onchange="updateSession(${index}, 'type', this.value)" class="px-3 py-1.5 rounded-lg border border-outline-variant/20 text-sm font-medium outline-none focus:border-primary">
+                                <option value="movement" ${session.type === 'movement' ? 'selected' : ''}>Movement</option>
+                                <option value="rest" ${session.type === 'rest' ? 'selected' : ''}>Rest</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="moveSession(${index}, -1)" ${index === 0 ? 'disabled' : ''} class="p-2 hover:bg-surface-container-low rounded-lg transition-colors disabled:opacity-30">
+                                <span class="material-symbols-outlined text-sm">arrow_upward</span>
+                            </button>
+                            <button onclick="moveSession(${index}, 1)" ${index === sessions.length - 1 ? 'disabled' : ''} class="p-2 hover:bg-surface-container-low rounded-lg transition-colors disabled:opacity-30">
+                                <span class="material-symbols-outlined text-sm">arrow_downward</span>
+                            </button>
+                            <button onclick="removeSession(${index})" class="p-2 hover:bg-error/10 text-error rounded-lg transition-colors">
+                                <span class="material-symbols-outlined text-sm">delete</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-medium text-on-surface-variant mb-1">Name</label>
+                            <input type="text" value="${session.name}" onchange="updateSession(${index}, 'name', this.value)" 
+                                class="w-full px-3 py-2 rounded-lg border border-outline-variant/20 text-sm outline-none focus:border-primary"
+                                placeholder="${session.type === 'movement' ? 'Movement name' : 'Rest description'}">
+                        </div>
+                        
+                        ${session.type === 'movement' ? `
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-on-surface-variant mb-1">Duration (seconds)</label>
+                                <input type="number" value="${session.duration || ''}" onchange="updateSession(${index}, 'duration', this.value ? parseInt(this.value) : null)" 
+                                    class="w-full px-3 py-2 rounded-lg border border-outline-variant/20 text-sm outline-none focus:border-primary"
+                                    placeholder="Leave empty for no timer">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-on-surface-variant mb-1">Rest After (seconds)</label>
+                                <input type="number" value="${session.restAfter}" onchange="updateSession(${index}, 'restAfter', parseInt(this.value) || 0)" 
+                                    class="w-full px-3 py-2 rounded-lg border border-outline-variant/20 text-sm outline-none focus:border-primary">
+                            </div>
+                        </div>
+                        ` : `
+                        <div>
+                            <label class="block text-xs font-medium text-on-surface-variant mb-1">Duration (seconds)</label>
+                            <input type="number" value="${session.duration}" onchange="updateSession(${index}, 'duration', parseInt(this.value) || 0)" 
+                                class="w-full px-3 py-2 rounded-lg border border-outline-variant/20 text-sm outline-none focus:border-primary">
+                        </div>
+                        `}
+                        
+                        <div>
+                            <label class="block text-xs font-medium text-on-surface-variant mb-1">Audio Label (for TTS)</label>
+                            <input type="text" value="${session.audioLabel || session.name}" onchange="updateSession(${index}, 'audioLabel', this.value)" 
+                                class="w-full px-3 py-2 rounded-lg border border-outline-variant/20 text-sm outline-none focus:border-primary"
+                                placeholder="What the app will say">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-xs font-medium text-on-surface-variant mb-2">Media (Optional)</label>
+                            <div class="flex items-center gap-3">
+                                <label class="flex-1 px-4 py-2 bg-surface-container-low text-on-surface-variant rounded-lg text-sm text-center cursor-pointer hover:bg-surface-container-high transition-colors">
+                                    <span class="material-symbols-outlined text-sm align-middle mr-1">upload</span>
+                                    Upload Media
+                                    <input type="file" accept="image/*,video/*" onchange="handleMediaUpload(${index}, event)" class="hidden">
+                                </label>
+                                ${session.mediaData ? `
+                                    <span class="text-xs text-primary font-medium">✓ Media attached</span>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Update preview
+        function updatePreview() {
+            const name = document.getElementById('routineName').value || 'Routine Name';
+            const description = document.getElementById('routineDescription').value;
+            
+            document.getElementById('previewName').textContent = name;
+            document.getElementById('previewSessions').textContent = `${sessions.length} sessions`;
+            
+            // Preview list
+            const previewList = document.getElementById('previewList');
+            previewList.innerHTML = sessions.map((s, i) => `
+                <div class="flex items-center gap-3 p-3 rounded-lg ${s.type === 'rest' ? 'bg-surface-container-low' : 'bg-surface-container-lowest'}">
+                    <div class="w-6 h-6 rounded-full ${s.type === 'rest' ? 'bg-surface-variant' : 'bg-primary-container'} flex items-center justify-center font-headline font-bold text-xs">
+                        ${i + 1}
+                    </div>
+                    <div class="flex-1">
+                        <div class="font-medium text-sm">${s.name}</div>
+                        <div class="text-xs text-on-surface-variant">${s.type === 'rest' ? `${s.duration}s` : (s.duration ? `${s.duration}s` : 'No timer')} • ${s.restAfter}s rest</div>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Stats
+            document.getElementById('statTotalSessions').textContent = sessions.length;
+            const totalTime = Math.round(sessions.reduce((acc, s) => acc + (s.duration || 0) + s.restAfter, 0) / 60);
+            document.getElementById('statTotalTime').textContent = totalTime;
+            document.getElementById('statMovements').textContent = sessions.filter(s => s.type === 'movement').length;
+        }
+
+        // Export routine
+        function exportRoutine() {
+            const name = document.getElementById('routineName').value || 'Untitled Routine';
+            const description = document.getElementById('routineDescription').value;
+            
+            const routine = {
+                version: "1.0",
+                routine: {
+                    id: `routine-${Date.now()}`,
+                    name: name,
+                    description: description,
+                    createdAt: Date.now(),
+                    updatedAt: Date.now(),
+                    coverMediaPath: null,
+                    sessions: sessions.map((s, i) => ({
+                        id: s.id,
+                        type: s.type,
+                        name: s.name,
+                        duration: s.duration,
+                        restAfter: s.restAfter,
+                        mediaPath: s.mediaData ? `media/${s.id}-media` : null,
+                        mediaType: s.mediaType,
+                        audioLabel: s.audioLabel || s.name,
+                        order: i
+                    }))
+                }
+            };
+            
+            // Create ZIP
+            const zip = new JSZip();
+            zip.file("manifest.json", JSON.stringify(routine, null, 2));
+            
+            // Add media files
+            const mediaFolder = zip.folder("media");
+            sessions.forEach(s => {
+                if (s.mediaData) {
+                    const base64Data = s.mediaData.split(',')[1];
+                    const extension = s.mediaType === 'video' ? 'mp4' : 
+                                     s.mediaType === 'gif' ? 'gif' : 'png';
+                    mediaFolder.file(`${s.id}-media.${extension}`, base64Data, {base64: true});
+                }
+            });
+            
+            // Generate and download
+            zip.generateAsync({type: "blob"}).then(function(content) {
+                saveAs(content, `${name.replace(/[^a-z0-9]/gi, '-').toLowerCase()}.routine`);
+            });
+        }
+
+        // Import routine
+        function importRoutine() {
+            document.getElementById('importFile').click();
+        }
+
+        // Handle import
+        function handleImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const routine = JSON.parse(e.target.result);
+                    const data = routine.routine || routine;
+                    
+                    document.getElementById('routineName').value = data.name;
+                    document.getElementById('routineDescription').value = data.description || '';
+                    
+                    sessions = (data.sessions || []).map(s => ({
+                        ...s,
+                        mediaData: null // Media would need to be extracted from ZIP
+                    }));
+                    sessionIdCounter = sessions.length;
+                    
+                    renderSessions();
+                    updatePreview();
+                    
+                    alert('Routine imported successfully!');
+                } catch (err) {
+                    alert('Error importing routine: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Initialize
+        updatePreview();
+    </script>
+</body>
+</html>
