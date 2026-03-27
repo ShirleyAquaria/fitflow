@@ -22,14 +22,13 @@ private val LightColorScheme = lightColorScheme(
     onPrimary = Color(0xFFe5fff2),
     primaryContainer = Color(0xFFcbe9db),
     onPrimaryContainer = Color(0xFF2a443b),
-    primaryDim = Color(0xFF3e594e),
     
-    secondary = Color(0xFF4d6271), // Slate blue (from HTML)
+    secondary = Color(0xFF4d6271), // Slate blue
     onSecondary = Color(0xFFf5f9ff),
     secondaryContainer = Color(0xFFcfe5f7),
     onSecondaryContainer = Color(0xFF3f5463),
     
-    tertiary = Color(0xFF655e54), // Warm brown (from HTML)
+    tertiary = Color(0xFF655e54), // Warm brown
     onTertiary = Color(0xFFfff8f1),
     tertiaryContainer = Color(0xFFf4eadc),
     onTertiaryContainer = Color(0xFF4a443a),
@@ -41,12 +40,6 @@ private val LightColorScheme = lightColorScheme(
     onSurface = Color(0xFF2d3433),
     surfaceVariant = Color(0xFFdde4e3),
     onSurfaceVariant = Color(0xFF596060),
-    
-    surfaceContainer = Color(0xFFeaefee),
-    surfaceContainerLow = Color(0xFFf1f4f3),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerHigh = Color(0xFFe4e9e8),
-    surfaceContainerHighest = Color(0xFFdde4e3),
     
     outline = Color(0xFF757c7b),
     outlineVariant = Color(0xFFacb3b2),
@@ -67,11 +60,6 @@ private val DarkColorScheme = darkColorScheme(
     onSecondary = Color(0xFF00372E),
     secondaryContainer = Color(0xFF005145),
     onSecondaryContainer = Color(0xFFBFF7F0),
-    
-    tertiary = Color(0xFFFF9B9B),
-    onTertiary = Color(0xFF690000),
-    tertiaryContainer = Color(0xFF93000A),
-    onTertiaryContainer = Color(0xFFFFDAD6),
     
     background = Color(0xFF121212),
     onBackground = Color(0xFFE5E5E5),
