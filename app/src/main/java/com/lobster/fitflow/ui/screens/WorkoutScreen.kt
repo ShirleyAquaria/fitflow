@@ -89,8 +89,21 @@ fun WorkoutScreen(routine: Routine, onBack: () -> Unit) {
         }
     }
     
-    // Helper functions (defined before LaunchedEffect that uses them)
-    fun startRest() {
+    // Helper function references (to handle mutual recursion)
+    lateinit var startRest: () -> Unit
+    lateinit var moveToNextSession: () -> Unit
+    
+    moveToNextSession = {
+        if (currentSessionIndex < allSessions.size - 1) {
+            currentSessionIndex++
+        } else {
+            workoutComplete = true
+            isRunning = false
+            speak("Workout complete! Great job!")
+        }
+    }
+    
+    startRest = {
         currentSession?.let { session ->
             if (session.restAfter > 0) {
                 isResting = true
@@ -99,17 +112,6 @@ fun WorkoutScreen(routine: Routine, onBack: () -> Unit) {
             } else {
                 moveToNextSession()
             }
-        }
-    }
-    
-    fun moveToNextSession() {
-        if (currentSessionIndex < allSessions.size - 1) {
-            currentSessionIndex++
-        } else {
-            // Workout complete
-            workoutComplete = true
-            isRunning = false
-            speak("Workout complete! Great job!")
         }
     }
     
