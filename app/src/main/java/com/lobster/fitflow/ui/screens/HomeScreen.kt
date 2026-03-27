@@ -270,8 +270,8 @@ fun RoutineHeroCard(routine: Routine, onClick: () -> Unit) {
                 .background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
                         colors = listOf(
-                            android.graphics.Color.Transparent,
-                            android.graphics.Color.parseColor("#80000000")
+                            androidx.compose.ui.graphics.Color.Transparent,
+                            androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f)
                         )
                     )
                 )

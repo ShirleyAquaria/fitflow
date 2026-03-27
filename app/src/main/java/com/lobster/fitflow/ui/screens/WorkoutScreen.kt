@@ -10,7 +10,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -84,49 +89,7 @@ fun WorkoutScreen(routine: Routine, onBack: () -> Unit) {
         }
     }
     
-    // Initialize first session
-    LaunchedEffect(currentSessionIndex) {
-        currentSession?.let { session ->
-            sessionTimeLeft = session.duration
-            isResting = false
-            restTimeLeft = 0
-            
-            // Speak session name
-            speak(session.audioLabel)
-        }
-    }
-    
-    // Timer logic
-    LaunchedEffect(isRunning, sessionTimeLeft, restTimeLeft, isResting) {
-        if (!isRunning || workoutComplete) return@LaunchedEffect
-        
-        if (isResting) {
-            // Rest timer
-            while (restTimeLeft > 0 && isResting && isRunning) {
-                delay(1000)
-                restTimeLeft--
-            }
-            
-            if (restTimeLeft <= 0 && isRunning) {
-                // Rest complete, move to next session
-                moveToNextSession()
-            }
-        } else {
-            // Session timer (if timed)
-            if (sessionTimeLeft != null && sessionTimeLeft!! > 0) {
-                while (sessionTimeLeft!! > 0 && !isResting && isRunning) {
-                    delay(1000)
-                    sessionTimeLeft = sessionTimeLeft!! - 1
-                }
-                
-                if (sessionTimeLeft!! <= 0 && !isResting && isRunning) {
-                    // Session complete, start rest
-                    startRest()
-                }
-            }
-        }
-    }
-    
+    // Helper functions (defined before LaunchedEffect that uses them)
     fun startRest() {
         currentSession?.let { session ->
             if (session.restAfter > 0) {
@@ -152,16 +115,49 @@ fun WorkoutScreen(routine: Routine, onBack: () -> Unit) {
     
     fun skipToNext() {
         if (isResting) {
-            // Skip rest, go to next session
             moveToNextSession()
         } else {
-            // Skip to rest or next session
             startRest()
         }
     }
     
     fun toggleTimer() {
         isRunning = !isRunning
+    }
+    
+    // Initialize first session
+    LaunchedEffect(currentSessionIndex) {
+        currentSession?.let { session ->
+            sessionTimeLeft = session.duration
+            isResting = false
+            restTimeLeft = 0
+            speak(session.audioLabel)
+        }
+    }
+    
+    // Timer logic
+    LaunchedEffect(isRunning, sessionTimeLeft, restTimeLeft, isResting) {
+        if (!isRunning || workoutComplete) return@LaunchedEffect
+        
+        if (isResting) {
+            while (restTimeLeft > 0 && isResting && isRunning) {
+                delay(1000)
+                restTimeLeft--
+            }
+            if (restTimeLeft <= 0 && isRunning) {
+                moveToNextSession()
+            }
+        } else {
+            if (sessionTimeLeft != null && sessionTimeLeft!! > 0) {
+                while (sessionTimeLeft!! > 0 && !isResting && isRunning) {
+                    delay(1000)
+                    sessionTimeLeft = sessionTimeLeft!! - 1
+                }
+                if (sessionTimeLeft!! <= 0 && !isResting && isRunning) {
+                    startRest()
+                }
+            }
+        }
     }
     
     Scaffold(
@@ -292,8 +288,8 @@ fun ActiveMovementScreen(
                         .background(
                             androidx.compose.ui.graphics.Brush.verticalGradient(
                                 colors = listOf(
-                                    android.graphics.Color.Transparent,
-                                    android.graphics.Color.parseColor("#40000000")
+                                    androidx.compose.ui.graphics.Color.Transparent,
+                                    androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.25f)
                                 )
                             )
                         )
