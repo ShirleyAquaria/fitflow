@@ -90,12 +90,9 @@ dependencies {
     // Images/GIFs (Coil - better Compose integration)
     implementation("io.coil-kt:coil-compose:2.5.0")
     
-    // Video (ExoPlayer / Media3)
+    // Video (ExoPlayer / Media3) - for future media support
     implementation("androidx.media3:media3-exoplayer:1.2.0")
     implementation("androidx.media3:media3-ui:1.2.0")
-    
-    // ZIP utilities (already in Android SDK, but adding commons-compress for better support)
-    implementation("org.apache.commons:commons-compress:1.24.0")
     
     // Testing
     testImplementation("junit:junit:4.13.2")
