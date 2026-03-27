@@ -109,10 +109,17 @@ my-routine.routine/
 ## Building
 
 1. Open in Android Studio
-2. Sync Gradle
-3. Build & run
+2. **If you get Gradle errors:**
+   - Go to **File → Invalidate Caches → Invalidate and Restart**
+   - Or run: `./gradlew --stop` then re-sync
+3. Sync Gradle (File → Sync Project with Gradle Files)
+4. Build & run
 
 ```bash
+# Stop all Gradle daemons (if needed)
+./gradlew --stop
+
+# Build debug APK
 ./gradlew assembleDebug
 ```
 
@@ -152,10 +159,20 @@ The AI will generate the JSON and help you package it.
 ✅ Manual skip/navigation  
 ✅ **Media display** (Coil for images/GIFs, ExoPlayer for video)  
 
+## UI Redesign (Based on HTML Reference)
+
+✅ **Home Screen** — Hero cards (16:9), gradient overlays, floating play buttons  
+✅ **Progress Bar** — Fixed top bar with % complete  
+✅ **Active Movement Screen** — Large media card (4:3), form preview badge, instructions  
+✅ **Rest Screen** — Large timer, "Take a breath" messaging, Skip Rest button  
+✅ **Next Up Preview** — Card showing next movement with thumbnail, duration, round info  
+✅ **Completion Screen** — Celebration UI with done button  
+✅ **Routine Preview Dialog** — Movement sequence list before starting  
+
 ## Next Phases
 
-**Phase 3:** Console (HTML visual editor)  
-**Phase 4:** Polish (animations, haptics, history)
+**Phase 3:** Console (functional HTML for routine creation)  
+**Phase 4:** Polish (animations, haptics, workout history)
 
 ---
 
