@@ -5,7 +5,9 @@ import android.net.Uri
 import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.SkipNext
@@ -21,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -69,6 +72,7 @@ fun WorkoutScreen(routine: Routine, onBack: () -> Unit) {
     
     val currentSession = routine.sessions.getOrNull(currentSessionIndex)
     val allSessions = routine.sessions
+    val progress = ((currentSessionIndex + 1).toFloat() / allSessions.size) * 100
     
     // Get media URI for current session
     val mediaUri = remember(currentSession, currentSessionIndex) {
@@ -162,19 +166,42 @@ fun WorkoutScreen(routine: Routine, onBack: () -> Unit) {
     
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(routine.name) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
+            // Fixed top progress bar
+            Column {
+                // Progress info
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Movement ${currentSessionIndex + 1} of ${allSessions.size}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        letterSpacing = 0.5.sp
+                    )
+                    Text(
+                        text = "${progress.toInt()}% Complete",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                
+                // Progress bar
+                LinearProgressIndicator(
+                    progress = progress / 100f,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp)),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.primaryContainer
                 )
-            )
-        }
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -187,168 +214,172 @@ fun WorkoutScreen(routine: Routine, onBack: () -> Unit) {
                     routineName = routine.name,
                     onDone = onBack
                 )
+            } else if (isResting) {
+                // Rest screen
+                RestScreen(
+                    restTimeLeft = restTimeLeft,
+                    onNextUp = allSessions.getOrNull(currentSessionIndex + 1),
+                    currentRound = (currentSessionIndex / allSessions.size) + 1,
+                    totalRounds = 1,
+                    onSkip = { skipToNext() }
+                )
             } else if (currentSession != null) {
-                // Workout screen
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    // Session info with media
-                    SessionDisplay(
-                        session = currentSession,
-                        sessionNumber = currentSessionIndex + 1,
-                        totalSessions = allSessions.size,
-                        timeLeft = if (isResting) restTimeLeft else sessionTimeLeft,
-                        isResting = isResting,
-                        isRunning = isRunning,
-                        mediaUri = mediaUri
-                    )
-                    
-                    Spacer(modifier = Modifier.weight(1f))
-                    
-                    // Controls
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Previous button
-                        OutlinedButton(
-                            onClick = {
-                                if (currentSessionIndex > 0) {
-                                    currentSessionIndex--
-                                }
-                            },
-                            enabled = currentSessionIndex > 0,
-                            modifier = Modifier.size(56.dp),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Text("Prev", fontSize = 12.sp)
-                        }
-                        
-                        // Play/Pause button
-                        Button(
-                            onClick = { toggleTimer() },
-                            modifier = Modifier
-                                .size(72.dp)
-                                .clip(RoundedCornerShape(20.dp)),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isRunning) 
-                                    MaterialTheme.colorScheme.tertiary 
-                                else 
-                                    MaterialTheme.colorScheme.primary
-                            )
-                        ) {
-                            Text(
-                                text = if (isRunning) "Pause" else "Start",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        
-                        // Skip button
-                        OutlinedButton(
-                            onClick = { skipToNext() },
-                            modifier = Modifier.size(56.dp),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.SkipNext,
-                                contentDescription = "Skip",
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                    
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
+                // Active movement screen
+                ActiveMovementScreen(
+                    session = currentSession,
+                    sessionNumber = currentSessionIndex + 1,
+                    totalSessions = allSessions.size,
+                    timeLeft = sessionTimeLeft,
+                    isRunning = isRunning,
+                    mediaUri = mediaUri,
+                    onStartPause = { toggleTimer() },
+                    onNext = { skipToNext() }
+                )
             }
         }
     }
 }
 
 @Composable
-fun SessionDisplay(
+fun ActiveMovementScreen(
     session: Session,
     sessionNumber: Int,
     totalSessions: Int,
     timeLeft: Int?,
-    isResting: Boolean,
     isRunning: Boolean,
-    mediaUri: Uri?
+    mediaUri: Uri?,
+    onStartPause: () -> Unit,
+    onNext: () -> Unit
 ) {
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Progress indicator
+        // FitFlow logo/title
         Text(
-            text = "Session $sessionNumber of $totalSessions",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            text = "FitFlow",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.primary,
+            letterSpacing = (-0.5).sp,
+            modifier = Modifier.align(Alignment.Start)
         )
         
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(32.dp))
         
-        // Session type badge
-        val badgeColor = if (isResting) {
-            MaterialTheme.colorScheme.secondaryContainer
-        } else {
-            MaterialTheme.colorScheme.primaryContainer
-        }
-        
-        val badgeText = if (isResting) {
-            "Rest"
-        } else {
-            when (session.type) {
-                SessionType.MOVEMENT -> "Movement"
-                SessionType.REST -> "Rest"
+        // Media card (4:3 aspect ratio)
+        if (mediaUri != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(4f / 3f)
+                    .clip(RoundedCornerShape(20.dp))
+            ) {
+                AsyncImage(
+                    model = mediaUri,
+                    contentDescription = session.name,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+                
+                // Gradient overlay
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                colors = listOf(
+                                    android.graphics.Color.Transparent,
+                                    android.graphics.Color.parseColor("#40000000")
+                                )
+                            )
+                        )
+                )
+                
+                // Form Preview badge
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(16.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = androidx.compose.material.icons.Icons.Filled.PlayArrow,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "Form Preview",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             }
         }
         
-        Surface(
-            color = badgeColor,
-            shape = RoundedCornerShape(20.dp)
+        Spacer(modifier = Modifier.height(32.dp))
+        
+        // Session info
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.Start
         ) {
             Text(
-                text = badgeText,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                text = "Current Movement",
                 style = MaterialTheme.typography.labelLarge,
-                color = if (isResting) {
-                    MaterialTheme.colorScheme.onSecondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                }
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                letterSpacing = 2.sp
+            )
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            Text(
+                text = session.name,
+                style = MaterialTheme.typography.displayMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                lineHeight = 44.sp
             )
         }
         
         Spacer(modifier = Modifier.height(24.dp))
         
-        // Session name
-        Text(
-            text = session.name,
-            style = MaterialTheme.typography.displayMedium,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        // Media display (if available and not resting)
-        if (!isResting && mediaUri != null) {
-            MediaView(
-                uri = mediaUri,
-                mediaType = session.mediaType,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(250.dp)
-                    .clip(RoundedCornerShape(16.dp))
+        // Instructions
+        if (session.type == SessionType.MOVEMENT) {
+            Text(
+                text = "Instructions",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.align(Alignment.Start)
             )
             
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            // Sample instructions (would be part of session data in future)
+            InstructionItem(
+                number = 1,
+                text = "Start in a stable position with core engaged"
+            )
+            InstructionItem(
+                number = 2,
+                text = "Focus on proper form over speed"
+            )
         }
+        
+        Spacer(modifier = Modifier.weight(1f))
         
         // Timer
         if (timeLeft != null) {
@@ -359,148 +390,359 @@ fun SessionDisplay(
             Text(
                 text = timeText,
                 style = MaterialTheme.typography.displayLarge,
-                fontWeight = FontWeight.Bold,
-                color = if (isResting) {
-                    MaterialTheme.colorScheme.secondary
-                } else {
-                    MaterialTheme.colorScheme.primary
-                }
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary,
+                lineHeight = 80.sp,
+                letterSpacing = (-2).sp
             )
         } else {
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Text(
+                    text = "No Timer - Go at your pace",
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+        }
+        
+        Spacer(modifier = Modifier.height(32.dp))
+        
+        // Action button
+        Button(
+            onClick = onNext,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(28.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary
+            )
+        ) {
             Text(
-                text = "No timer - tap Skip when done",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = "Next Movement",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                imageVector = androidx.compose.material.icons.Icons.Default.ArrowForward,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
             )
         }
         
-        // Running indicator
-        if (isRunning) {
-            Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        // Start/Pause button
+        OutlinedButton(
+            onClick = onStartPause,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(28.dp)
+        ) {
             Text(
-                text = "● Running",
-                style = MaterialTheme.typography.bodySmall,
+                text = if (isRunning) "Pause" else "Start",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        
+        Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+@Composable
+fun InstructionItem(number: Int, text: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "$number",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
         }
-    }
-}
-
-@Composable
-fun MediaView(
-    uri: Uri,
-    mediaType: MediaType?,
-    modifier: Modifier = Modifier
-) {
-    when (mediaType) {
-        MediaType.VIDEO -> {
-            VideoPlayer(uri, modifier)
-        }
-        MediaType.IMAGE, MediaType.GIF, null -> {
-            // Coil handles both images and GIFs automatically
-            AsyncImage(
-                model = uri,
-                contentDescription = "Session media",
-                modifier = modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        }
-        else -> {
-            // Fallback for unknown types - treat as image
-            AsyncImage(
-                model = uri,
-                contentDescription = "Session media",
-                modifier = modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        }
-    }
-}
-
-@Composable
-fun VideoPlayer(
-    uri: Uri,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    var exoPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
-    
-    DisposableEffect(Unit) {
-        exoPlayer = ExoPlayer.Builder(context)
-            .build()
-            .apply {
-                setMediaItem(MediaItem.fromUri(uri))
-                prepare()
-                playWhenReady = true
-                repeatMode = Player.REPEAT_MODE_ONE
-            }
         
-        onDispose {
-            exoPlayer?.release()
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            lineHeight = 24.sp,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+fun RestScreen(
+    restTimeLeft: Int,
+    onNextUp: Session?,
+    currentRound: Int,
+    totalRounds: Int,
+    onSkip: () -> Unit
+) {
+    val minutes = restTimeLeft / 60
+    val seconds = restTimeLeft % 60
+    val timeText = String.format("%02d:%02d", minutes, seconds)
+    
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                androidx.compose.ui.graphics.Brush.radialGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.surface,
+                        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)
+                    )
+                )
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Header
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "FitFlow",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            
+            IconButton(onClick = onSkip) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Default.Close,
+                    contentDescription = "Close"
+                )
+            }
+        }
+        
+        Spacer(modifier = Modifier.weight(1f))
+        
+        // Timer
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "Take a breath",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                letterSpacing = 2.sp
+            )
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            Text(
+                text = timeText,
+                style = MaterialTheme.typography.displayLarge,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                lineHeight = 120.sp,
+                letterSpacing = (-4).sp
+            )
+        }
+        
+        Spacer(modifier = Modifier.weight(1f))
+        
+        // Skip button
+        Button(
+            onClick = onSkip,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .height(56.dp),
+            shape = RoundedCornerShape(28.dp)
+        ) {
+            Text(
+                text = "Skip Rest",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        
+        Spacer(modifier = Modifier.height(32.dp))
+        
+        // Next Up preview
+        if (onNextUp != null) {
+            NextUpCard(session = onNextUp, round = currentRound, totalRounds = totalRounds)
+        }
+        
+        Spacer(modifier = Modifier.height(40.dp))
+    }
+}
+
+@Composable
+fun NextUpCard(session: Session, round: Int, totalRounds: Int) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 8.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Thumbnail placeholder
+            Box(
+                modifier = Modifier
+                    .size(100.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Default.FitnessCenter,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(48.dp)
+                )
+            }
+            
+            // Info
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Next Up",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant)
+                    )
+                    Text(
+                        text = "Round $round/$totalRounds",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                
+                Spacer(modifier = Modifier.height(4.dp))
+                
+                Text(
+                    text = session.name,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = androidx.compose.material.icons.Icons.Default.Timer,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = if (session.duration == null) "No timer" else "${session.duration}s",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
         }
     }
-    
-    AndroidView(
-        factory = { ctx ->
-            PlayerView(ctx).apply {
-                player = exoPlayer
-                useController = false // Hide default controls
-                keepScreenOn = true
-            }
-        },
-        modifier = modifier
-    )
 }
 
 @Composable
 fun WorkoutCompleteScreen(routineName: String, onDone: () -> Unit) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = "🎉",
-            fontSize = 72.sp
-        )
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        Text(
-            text = "Workout Complete!",
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-        
-        Spacer(modifier = Modifier.height(8.dp))
-        
-        Text(
-            text = routineName,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        Text(
-            text = "Great job! You crushed it!",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        
-        Spacer(modifier = Modifier.height(32.dp))
-        
-        Button(
-            onClick = onDone,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(16.dp)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("Done", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = "🎉",
+                fontSize = 80.sp
+            )
+            
+            Spacer(modifier = Modifier.height(32.dp))
+            
+            Text(
+                text = "Flow Complete!",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            Text(
+                text = routineName,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            
+            Spacer(modifier = Modifier.height(32.dp))
+            
+            Text(
+                text = "You crushed it! Great work!",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            
+            Spacer(modifier = Modifier.height(48.dp))
+            
+            Button(
+                onClick = onDone,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(28.dp)
+            ) {
+                Text(
+                    text = "Done",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
