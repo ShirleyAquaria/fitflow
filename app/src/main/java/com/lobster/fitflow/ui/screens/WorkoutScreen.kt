@@ -1,12 +1,11 @@
 package com.lobster.fitflow.ui.screens
 
 import android.content.Context
+import android.net.Uri
 import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.SkipNext
@@ -15,15 +14,24 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import coil.compose.AsyncImage
+import com.lobster.fitflow.data.model.MediaType
 import com.lobster.fitflow.data.model.Routine
 import com.lobster.fitflow.data.model.Session
 import com.lobster.fitflow.data.model.SessionType
 import kotlinx.coroutines.delay
+import java.io.File
 import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,6 +69,16 @@ fun WorkoutScreen(routine: Routine, onBack: () -> Unit) {
     
     val currentSession = routine.sessions.getOrNull(currentSessionIndex)
     val allSessions = routine.sessions
+    
+    // Get media URI for current session
+    val mediaUri = remember(currentSession, currentSessionIndex) {
+        currentSession?.mediaPath?.let { path ->
+            val mediaFile = File(context.filesDir, "routines/${routine.id}/$path")
+            if (mediaFile.exists()) {
+                Uri.fromFile(mediaFile)
+            } else null
+        }
+    }
     
     // Initialize first session
     LaunchedEffect(currentSessionIndex) {
@@ -177,14 +195,15 @@ fun WorkoutScreen(routine: Routine, onBack: () -> Unit) {
                         .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Session info
+                    // Session info with media
                     SessionDisplay(
                         session = currentSession,
                         sessionNumber = currentSessionIndex + 1,
                         totalSessions = allSessions.size,
                         timeLeft = if (isResting) restTimeLeft else sessionTimeLeft,
                         isResting = isResting,
-                        isRunning = isRunning
+                        isRunning = isRunning,
+                        mediaUri = mediaUri
                     )
                     
                     Spacer(modifier = Modifier.weight(1f))
@@ -256,7 +275,8 @@ fun SessionDisplay(
     totalSessions: Int,
     timeLeft: Int?,
     isResting: Boolean,
-    isRunning: Boolean
+    isRunning: Boolean,
+    mediaUri: Uri?
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -316,6 +336,20 @@ fun SessionDisplay(
         
         Spacer(modifier = Modifier.height(16.dp))
         
+        // Media display (if available and not resting)
+        if (!isResting && mediaUri != null) {
+            MediaView(
+                uri = mediaUri,
+                mediaType = session.mediaType,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(250.dp)
+                    .clip(RoundedCornerShape(16.dp))
+            )
+            
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+        
         // Timer
         if (timeLeft != null) {
             val minutes = timeLeft / 60
@@ -350,6 +384,72 @@ fun SessionDisplay(
             )
         }
     }
+}
+
+@Composable
+fun MediaView(
+    uri: Uri,
+    mediaType: MediaType?,
+    modifier: Modifier = Modifier
+) {
+    when (mediaType) {
+        MediaType.VIDEO -> {
+            VideoPlayer(uri, modifier)
+        }
+        MediaType.IMAGE, MediaType.GIF, null -> {
+            // Coil handles both images and GIFs automatically
+            AsyncImage(
+                model = uri,
+                contentDescription = "Session media",
+                modifier = modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        }
+        else -> {
+            // Fallback for unknown types - treat as image
+            AsyncImage(
+                model = uri,
+                contentDescription = "Session media",
+                modifier = modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        }
+    }
+}
+
+@Composable
+fun VideoPlayer(
+    uri: Uri,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    var exoPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
+    
+    DisposableEffect(Unit) {
+        exoPlayer = ExoPlayer.Builder(context)
+            .build()
+            .apply {
+                setMediaItem(MediaItem.fromUri(uri))
+                prepare()
+                playWhenReady = true
+                repeatMode = Player.REPEAT_MODE_ONE
+            }
+        
+        onDispose {
+            exoPlayer?.release()
+        }
+    }
+    
+    AndroidView(
+        factory = { ctx ->
+            PlayerView(ctx).apply {
+                player = exoPlayer
+                useController = false // Hide default controls
+                keepScreenOn = true
+            }
+        },
+        modifier = modifier
+    )
 }
 
 @Composable

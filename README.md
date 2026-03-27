@@ -140,7 +140,7 @@ The AI will generate the JSON and help you package it.
 - **Min SDK:** 26 (Android 8.0)
 - **Target SDK:** 34 (Android 14)
 
-## Phase 1 Status
+## Phase 1 & 2 Status
 
 ✅ Project structure  
 ✅ Data models  
@@ -150,10 +150,10 @@ The AI will generate the JSON and help you package it.
 ✅ Workout screen with timer  
 ✅ TTS for movement names  
 ✅ Manual skip/navigation  
+✅ **Media display** (Coil for images/GIFs, ExoPlayer for video)  
 
 ## Next Phases
 
-**Phase 2:** Media display (Glide + ExoPlayer)  
 **Phase 3:** Console (HTML visual editor)  
 **Phase 4:** Polish (animations, haptics, history)
 

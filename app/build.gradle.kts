@@ -87,11 +87,10 @@ dependencies {
     // TTS
     implementation("androidx.core:core-ktx:1.12.0")
     
-    // Media (Glide for images/GIFs)
-    implementation("com.github.bumptech.glide:glide:4.16.0")
-    implementation("com.google.accompanist:accompanist-placeholder-material:0.32.0")
+    // Images/GIFs (Coil - better Compose integration)
+    implementation("io.coil-kt:coil-compose:2.5.0")
     
-    // Video (ExoPlayer)
+    // Video (ExoPlayer / Media3)
     implementation("androidx.media3:media3-exoplayer:1.2.0")
     implementation("androidx.media3:media3-ui:1.2.0")
     
