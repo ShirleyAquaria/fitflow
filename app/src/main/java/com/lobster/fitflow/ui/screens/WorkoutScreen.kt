@@ -164,13 +164,14 @@ fun WorkoutScreen(routine: Routine, onBack: () -> Unit) {
     
     Scaffold(
         topBar = {
-            // Fixed top progress bar
+            // Fixed top progress bar (matches Stitch exactly)
             Column {
+                Spacer(modifier = Modifier.height(32.dp))
                 // Progress info
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 12.dp),
+                        .padding(horizontal = 24.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
@@ -186,20 +187,20 @@ fun WorkoutScreen(routine: Routine, onBack: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                
+                Spacer(modifier = Modifier.height(12.dp))
                 // Progress bar
                 LinearProgressIndicator(
                     progress = progress / 100f,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp)),
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(4.dp)),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.primaryContainer
                 )
             }
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.surface
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -499,24 +500,25 @@ fun RestScreen(
     val seconds = restTimeLeft % 60
     val timeText = String.format("%02d:%02d", minutes, seconds)
     
+    // Rest timer gradient (from Stitch)
+    val restGradient = androidx.compose.ui.graphics.Brush.radialGradient(
+        colors = listOf(
+            MaterialTheme.colorScheme.surface,
+            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+        )
+    )
+    
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                androidx.compose.ui.graphics.Brush.radialGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.surface,
-                        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)
-                    )
-                )
-            ),
+            .background(restGradient),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp),
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -530,14 +532,15 @@ fun RestScreen(
             IconButton(onClick = onSkip) {
                 Icon(
                     imageVector = androidx.compose.material.icons.Icons.Default.Close,
-                    contentDescription = "Close"
+                    contentDescription = "Close",
+                    tint = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
         
         Spacer(modifier = Modifier.weight(1f))
         
-        // Timer
+        // Timer - huge display like Stitch
         Column(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -553,15 +556,16 @@ fun RestScreen(
             
             Text(
                 text = timeText,
-                style = MaterialTheme.typography.displayLarge,
+                fontSize = 120.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 lineHeight = 120.sp,
-                letterSpacing = (-4).sp
+                letterSpacing = (-4).sp,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif
             )
         }
         
-        Spacer(modifier = Modifier.weight(1f))
+        Spacer(modifier = Modifier.weight(0.5f))
         
         // Skip button
         Button(
@@ -570,7 +574,10 @@ fun RestScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .height(56.dp),
-            shape = RoundedCornerShape(28.dp)
+            shape = RoundedCornerShape(28.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary
+            )
         ) {
             Text(
                 text = "Skip Rest",

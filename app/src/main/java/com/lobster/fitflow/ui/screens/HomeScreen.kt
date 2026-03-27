@@ -13,6 +13,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,7 +43,7 @@ fun HomeScreen() {
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
                     titleContentColor = MaterialTheme.colorScheme.primary
                 )
             )
@@ -55,15 +57,33 @@ fun HomeScreen() {
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            // Welcome header
+            // Welcome header - matches Stitch exactly
             item {
-                Text(
-                    text = "Find your rhythm today",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 24.sp
-                )
-                Spacer(modifier = Modifier.height(8.dp))
+                Column {
+                    Text(
+                        text = "Hello, Sarah!",
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        lineHeight = 40.sp
+                    )
+                    Text(
+                        text = "Ready for your flow?",
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        lineHeight = 40.sp
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "Find your rhythm today with a mindful practice tailored to your energy levels.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        lineHeight = 24.sp,
+                        modifier = Modifier.widthIn(max = 400.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.height(24.dp))
             }
             
             // Routine cards
@@ -116,21 +136,33 @@ fun RoutineHeroCard(routine: Routine, onClick: () -> Unit) {
             .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
     ) {
-        // Background gradient
+        // Background image from mock data (using placeholder colors for now)
+        val imageColors = listOf(
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                colors = listOf(Color(0xFF667eea), Color(0xFF764ba2))
+            ),
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                colors = listOf(Color(0xFFf093fb), Color(0xFFf5576c))
+            ),
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                colors = listOf(Color(0xFF4facfe), Color(0xFF00f2fe))
+            ),
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                colors = listOf(Color(0xFF43e97b), Color(0xFF38f9d7))
+            ),
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                colors = listOf(Color(0xFFfa709a), Color(0xFFfee140))
+            )
+        )
+        val brush = imageColors[routine.sessions.size % imageColors.size]
+        
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primaryContainer,
-                            MaterialTheme.colorScheme.primary
-                        )
-                    )
-                )
+                .background(brush)
         )
         
-        // Gradient overlay
+        // Gradient overlay (from Stitch)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -138,7 +170,7 @@ fun RoutineHeroCard(routine: Routine, onClick: () -> Unit) {
                     androidx.compose.ui.graphics.Brush.verticalGradient(
                         colors = listOf(
                             androidx.compose.ui.graphics.Color.Transparent,
-                            androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f)
+                            androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f)
                         )
                     )
                 )
@@ -148,7 +180,7 @@ fun RoutineHeroCard(routine: Routine, onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(32.dp),
             contentAlignment = Alignment.BottomStart
         ) {
             Column {
@@ -159,40 +191,25 @@ fun RoutineHeroCard(routine: Routine, onClick: () -> Unit) {
                     color = androidx.compose.ui.graphics.Color.White,
                     lineHeight = 36.sp
                 )
-                
-                if (routine.description.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = routine.description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f),
-                        maxLines = 2
-                    )
-                }
-                
-                Spacer(modifier = Modifier.height(12.dp))
-                
-                // Quick stats
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    InfoChip("${routine.sessions.size} sessions")
-                }
             }
             
-            // Play button
+            // Play button (from Stitch)
             FloatingActionButton(
                 onClick = onClick,
                 modifier = Modifier
                     .size(56.dp)
                     .align(Alignment.BottomEnd),
                 containerColor = MaterialTheme.colorScheme.primary,
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(28.dp),
+                elevation = FloatingActionButtonDefaults.elevation(
+                    defaultElevation = 12.dp
+                )
             ) {
                 Icon(
-                    Icons.Default.PlayArrow,
+                    imageVector = Icons.Default.PlayArrow,
                     contentDescription = "Start workout",
-                    tint = androidx.compose.ui.graphics.Color.White
+                    tint = androidx.compose.ui.graphics.Color.White,
+                    modifier = Modifier.size(28.dp)
                 )
             }
         }

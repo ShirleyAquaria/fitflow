@@ -16,13 +16,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-// FitFlow Color Palette - Matched to HTML design reference
-// Based on Material 3 green/sage theme from the HTML
+// FitFlow Color Palette - Matched to Stitch HTML design
 private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF4a655a), // Sage green (from HTML)
+    primary = Color(0xFF8DA399), // Sage green (from Stitch)
     onPrimary = Color(0xFFe5fff2),
     primaryContainer = Color(0xFFcbe9db),
     onPrimaryContainer = Color(0xFF2a443b),
+    primaryDim = Color(0xFF3e594e),
     
     secondary = Color(0xFF4d6271), // Slate blue (from HTML)
     onSecondary = Color(0xFFf5f9ff),
