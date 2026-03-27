@@ -114,12 +114,11 @@ fun HomeScreen() {
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = MaterialTheme.colorScheme.surface,
                     titleContentColor = MaterialTheme.colorScheme.primary
                 ),
                 actions = {
                     IconButton(onClick = {
-                        // Check permission for Android 13+
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             if (ContextCompat.checkSelfPermission(
                                     context,
@@ -142,7 +141,8 @@ fun HomeScreen() {
                     }
                 }
             )
-        }
+        },
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -151,12 +151,11 @@ fun HomeScreen() {
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
                 // Welcome header
                 item {
-                    Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = "Find your rhythm today",
                         style = MaterialTheme.typography.bodyLarge,
@@ -240,30 +239,21 @@ fun RoutineHeroCard(routine: Routine, onClick: () -> Unit) {
             .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
     ) {
-        // Background image or gradient
-        if (routine.coverMediaPath != null) {
-            AsyncImage(
-                model = routine.coverMediaPath,
-                contentDescription = routine.name,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primaryContainer,
-                                MaterialTheme.colorScheme.primary
-                            )
+        // Background - always use gradient for now (no cover images in sample data)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primaryContainer,
+                            MaterialTheme.colorScheme.primary
                         )
                     )
-            )
-        }
+                )
+        )
         
-        // Gradient overlay
+        // Gradient overlay (darker at bottom for text readability)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -289,7 +279,7 @@ fun RoutineHeroCard(routine: Routine, onClick: () -> Unit) {
                     text = routine.name,
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = androidx.compose.ui.graphics.Color.White,
                     lineHeight = 36.sp
                 )
                 
@@ -298,7 +288,7 @@ fun RoutineHeroCard(routine: Routine, onClick: () -> Unit) {
                     Text(
                         text = routine.description,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f),
+                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f),
                         maxLines = 2
                     )
                 }
@@ -325,7 +315,7 @@ fun RoutineHeroCard(routine: Routine, onClick: () -> Unit) {
                 Icon(
                     Icons.Default.PlayArrow,
                     contentDescription = "Start workout",
-                    tint = MaterialTheme.colorScheme.onPrimary
+                    tint = androidx.compose.ui.graphics.Color.White
                 )
             }
         }
@@ -335,14 +325,14 @@ fun RoutineHeroCard(routine: Routine, onClick: () -> Unit) {
 @Composable
 fun InfoChip(text: String) {
     Surface(
-        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
+        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.2f),
         shape = RoundedCornerShape(20.dp)
     ) {
         Text(
             text = text,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onPrimary
+            color = androidx.compose.ui.graphics.Color.White
         )
     }
 }
@@ -402,23 +392,13 @@ fun RoutinePreviewDialog(routine: Routine, onDismiss: () -> Unit, onStartWorkout
                             modifier = Modifier
                                 .size(32.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(
-                                    if (session.type == com.lobster.fitflow.data.model.SessionType.REST) {
-                                        MaterialTheme.colorScheme.surfaceVariant
-                                    } else {
-                                        MaterialTheme.colorScheme.primaryContainer
-                                    }
-                                ),
+                                .background(MaterialTheme.colorScheme.primaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = "${index + 1}",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (session.type == com.lobster.fitflow.data.model.SessionType.REST) {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                } else {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                }
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
                         

@@ -16,37 +16,49 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-// FitFlow Color Palette - Minimal, amiable, encouraging (KEEP-style)
+// FitFlow Color Palette - Matched to HTML design reference
+// Based on Material 3 green/sage theme from the HTML
 private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF6C63FF), // Friendly purple
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFE8E4FF),
-    onPrimaryContainer = Color(0xFF231F57),
+    primary = Color(0xFF4a655a), // Sage green (from HTML)
+    onPrimary = Color(0xFFe5fff2),
+    primaryContainer = Color(0xFFcbe9db),
+    onPrimaryContainer = Color(0xFF2a443b),
     
-    secondary = Color(0xFF00C9A7), // Energetic teal
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFBFF7F0),
-    onSecondaryContainer = Color(0xFF00372E),
+    secondary = Color(0xFF4d6271), // Slate blue (from HTML)
+    onSecondary = Color(0xFFf5f9ff),
+    secondaryContainer = Color(0xFFcfe5f7),
+    onSecondaryContainer = Color(0xFF3f5463),
     
-    tertiary = Color(0xFFFF6B6B), // Warm coral for accents
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFFDAD6),
-    onTertiaryContainer = Color(0xFF4A0E0E),
+    tertiary = Color(0xFF655e54), // Warm brown (from HTML)
+    onTertiary = Color(0xFFfff8f1),
+    tertiaryContainer = Color(0xFFf4eadc),
+    onTertiaryContainer = Color(0xFF4a443a),
     
-    background = Color(0xFFFAFAFA),
-    onBackground = Color(0xFF1A1A1A),
+    background = Color(0xFFf8faf9),
+    onBackground = Color(0xFF2d3433),
     
-    surface = Color.White,
-    onSurface = Color(0xFF1A1A1A),
-    surfaceVariant = Color(0xFFF0F0F0),
-    onSurfaceVariant = Color(0xFF6B6B6B),
+    surface = Color(0xFFf8faf9),
+    onSurface = Color(0xFF2d3433),
+    surfaceVariant = Color(0xFFdde4e3),
+    onSurfaceVariant = Color(0xFF596060),
     
-    error = Color(0xFFDC2626),
-    onError = Color.White
+    surfaceContainer = Color(0xFFeaefee),
+    surfaceContainerLow = Color(0xFFf1f4f3),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerHigh = Color(0xFFe4e9e8),
+    surfaceContainerHighest = Color(0xFFdde4e3),
+    
+    outline = Color(0xFF757c7b),
+    outlineVariant = Color(0xFFacb3b2),
+    
+    error = Color(0xFFa83836),
+    onError = Color(0xFFfff7f6),
+    errorContainer = Color(0xFFfa746f),
+    onErrorContainer = Color(0xFF6e0a12)
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF9B93FF),
+    primary = Color(0xFF8DA399),
     onPrimary = Color(0xFF3A3670),
     primaryContainer = Color(0xFF534BA5),
     onPrimaryContainer = Color(0xFFE8E4FF),
@@ -76,7 +88,7 @@ private val DarkColorScheme = darkColorScheme(
 @Composable
 fun FitFlowTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false, // Can enable Material You dynamic colors
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
