@@ -1,0 +1,68 @@
+{
+  "version": "1.0",
+  "routine": {
+    "id": "sample-quick-start",
+    "name": "Quick Start Routine",
+    "description": "A simple 5-minute full body warm-up",
+    "createdAt": 1711512000000,
+    "updatedAt": 1711512000000,
+    "coverMediaPath": null,
+    "sessions": [
+      {
+        "id": "s1",
+        "type": "movement",
+        "name": "Jumping Jacks",
+        "duration": 60,
+        "restAfter": 15,
+        "mediaPath": null,
+        "mediaType": null,
+        "audioLabel": "Jumping Jacks",
+        "order": 0
+      },
+      {
+        "id": "s2",
+        "type": "movement",
+        "name": "Bodyweight Squats",
+        "duration": 45,
+        "restAfter": 15,
+        "mediaPath": null,
+        "mediaType": null,
+        "audioLabel": "Bodyweight Squats",
+        "order": 1
+      },
+      {
+        "id": "s3",
+        "type": "movement",
+        "name": "Push-ups",
+        "duration": null,
+        "restAfter": 20,
+        "mediaPath": null,
+        "mediaType": null,
+        "audioLabel": "Push-ups, go at your own pace",
+        "order": 2
+      },
+      {
+        "id": "s4",
+        "type": "movement",
+        "name": "Plank",
+        "duration": 45,
+        "restAfter": 30,
+        "mediaPath": null,
+        "mediaType": null,
+        "audioLabel": "Hold the plank",
+        "order": 3
+      },
+      {
+        "id": "s5",
+        "type": "movement",
+        "name": "Mountain Climbers",
+        "duration": 60,
+        "restAfter": 0,
+        "mediaPath": null,
+        "mediaType": null,
+        "audioLabel": "Mountain Climbers",
+        "order": 4
+      }
+    ]
+  }
+}

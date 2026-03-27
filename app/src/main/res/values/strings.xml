@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FitFlow</string>
+    <string name="import_routine">Import Routine</string>
+    <string name="my_routines">My Routines</string>
+    <string name="start_workout">Start Workout</string>
+    <string name="skip">Skip</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+    <string name="rest">Rest</string>
+    <string name="workout_complete">Workout Complete! 🎉</string>
+    <string name="great_job">Great job! You crushed it!</string>
+    <string name="select_routine">Select a routine to begin</string>
+    <string name="no_routines">No routines yet</string>
+    <string name="import_routine_hint">Tap + to import a .routine file</string>
+    <string name="session_complete">Session Complete!</string>
+    <string name="get_ready">Get Ready</string>
+    <string name="seconds">s</string>
+</resources>
