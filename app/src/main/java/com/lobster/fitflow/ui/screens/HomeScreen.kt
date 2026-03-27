@@ -1,5 +1,12 @@
 package com.lobster.fitflow.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -7,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,21 +23,73 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.core.content.ContextCompat
 import com.lobster.fitflow.data.MockData
 import com.lobster.fitflow.data.model.Routine
 import com.lobster.fitflow.data.model.SessionType
+import com.lobster.fitflow.util.RoutineImporter
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen() {
-    val routines = MockData.routines
+    val context = LocalContext.current
+    
+    // Combine mock data with imported routines
+    var importedRoutines by remember { mutableStateOf<List<Routine>>(emptyList()) }
+    val allRoutines = MockData.routines + importedRoutines
+    
     var selectedRoutine by remember { mutableStateOf<Routine?>(null) }
     var showRoutinePreview by remember { mutableStateOf(false) }
     var showWorkout by remember { mutableStateOf(false) }
+    
+    // Import functionality
+    val importer = remember { RoutineImporter(context) }
+    
+    // File picker launcher
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let {
+            // Copy to temp file and import
+            val tempFile = File.createTempFile("routine_", ".routine", context.cacheDir)
+            context.contentResolver.openInputStream(it)?.use { input ->
+                tempFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+            
+            // Import in background
+            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                val result = importer.importRoutine(tempFile)
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    if (result.success && result.routine != null) {
+                        importedRoutines = importedRoutines + result.routine
+                        Toast.makeText(context, "Imported: ${result.routine.name}", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(context, "Import failed: ${result.error}", Toast.LENGTH_LONG).show()
+                    }
+                    tempFile.delete()
+                }
+            }
+        }
+    }
+    
+    // Permission launcher for Android 13+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            launcher.launch("*/*")
+        } else {
+            Toast.makeText(context, "Permission denied", Toast.LENGTH_SHORT).show()
+        }
+    }
     
     Scaffold(
         topBar = {
@@ -45,7 +105,31 @@ fun HomeScreen() {
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
                     titleContentColor = MaterialTheme.colorScheme.primary
-                )
+                ),
+                actions = {
+                    // Import button
+                    IconButton(onClick = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            if (ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.READ_MEDIA_IMAGES
+                                ) == PackageManager.PERMISSION_GRANTED
+                            ) {
+                                launcher.launch("*/*")
+                            } else {
+                                permissionLauncher.launch(Manifest.permission.READ_MEDIA_IMAGES)
+                            }
+                        } else {
+                            launcher.launch("*/*")
+                        }
+                    }) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = "Import routine",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             )
         },
         containerColor = MaterialTheme.colorScheme.background
