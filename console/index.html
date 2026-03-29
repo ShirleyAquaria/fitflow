@@ -23,18 +23,22 @@
                         "secondary-container": "#cfe5f7",
                         background: "#f8faf9",
                         surface: "#f8faf9",
+                        "surface-low": "#f1f4f3",
+                        "surface-high": "#e4e9e8",
                         "on-surface": "#2d3433",
-                        "on-surface-variant": "#596060"
+                        "on-surface-variant": "#596060",
+                        outline: "#d5dcdc",
+                        error: "#d74b4b"
                     },
                     fontFamily: {
                         headline: ["Plus Jakarta Sans"],
                         body: ["Manrope"]
                     },
                     borderRadius: {
-                        "DEFAULT": "1rem",
-                        "lg": "2rem",
-                        "xl": "3rem",
-                        "full": "9999px"
+                        DEFAULT: "1rem",
+                        lg: "2rem",
+                        xl: "3rem",
+                        full: "9999px"
                     }
                 }
             }
@@ -44,58 +48,58 @@
         .material-symbols-outlined {
             font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
         }
-        body {
-            font-family: 'Manrope', sans-serif;
-        }
-        .signature-gradient {
-            background: linear-gradient(135deg, #8DA399 0%, #3e594e 100%);
-        }
-        #qrCanvas {
-            max-width: 100%;
-            height: auto;
-        }
+        body { font-family: 'Manrope', sans-serif; }
+        .signature-gradient { background: linear-gradient(135deg, #8DA399 0%, #3e594e 100%); }
+        #qrCanvas { max-width: 100%; height: auto; }
     </style>
 </head>
 <body class="bg-background text-on-surface min-h-screen">
-    <div id="app" class="max-w-6xl mx-auto px-6 py-8">
-        <!-- Header -->
-        <header class="mb-8 flex justify-between items-center">
+    <div id="app" class="max-w-7xl mx-auto px-6 py-8">
+        <header class="mb-8 flex flex-col gap-4 lg:flex-row lg:justify-between lg:items-center">
             <div>
                 <h1 class="font-headline text-4xl font-extrabold text-primary mb-2">FitFlow Console</h1>
-                <p class="text-on-surface-variant">Create and manage fitness routines</p>
+                <p class="text-on-surface-variant">Local-first routine creator</p>
             </div>
-            <div class="flex gap-3">
-                <button onclick="showNewRoutine()" class="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-full hover:opacity-90 transition-opacity">
+            <div class="flex flex-wrap gap-3 items-center">
+                <button id="pickFolderBtn" onclick="pickFolder()" class="flex items-center gap-2 px-4 py-2 bg-surface-low text-primary rounded-full border border-outline hover:bg-primary/5 transition-colors">
+                    <span class="material-symbols-outlined text-sm">folder_open</span>
+                    <span class="text-sm font-medium">Choose Routines Folder</span>
+                </button>
+                <button onclick="showNewRoutine()" class="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-full hover:opacity-90 transition-opacity disabled:opacity-50" id="newRoutineBtn" disabled>
                     <span class="material-symbols-outlined text-sm">add</span>
                     <span class="text-sm font-medium">New Routine</span>
                 </button>
             </div>
         </header>
 
-        <!-- Main Content -->
+        <div id="folderBanner" class="hidden mb-6 p-4 rounded-xl bg-primary-container text-primary-dim border border-outline"></div>
+        <div id="unsupportedBanner" class="hidden mb-6 p-4 rounded-xl bg-error/10 text-error border border-error/20">
+            Your browser does not support the File System Access API. Please use Chrome or Edge.
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <!-- Left Panel: Routine List -->
             <div class="lg:col-span-1 space-y-6">
-                <div class="bg-white rounded-xl p-6 shadow-sm border border-outline-variant/10">
-                    <h2 class="font-headline text-xl font-bold mb-4">My Routines</h2>
-                    <div id="routineList" class="space-y-3 max-h-[600px] overflow-y-auto">
-                        <!-- Saved routines will appear here -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-outline/60">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="font-headline text-xl font-bold">My Routines</h2>
+                        <button onclick="refreshFolder()" class="p-2 hover:bg-surface-low rounded-lg transition-colors" title="Refresh">
+                            <span class="material-symbols-outlined text-sm">refresh</span>
+                        </button>
                     </div>
+                    <div id="routineList" class="space-y-3 max-h-[640px] overflow-y-auto"></div>
                 </div>
             </div>
 
-            <!-- Right Panel: Editor + Preview -->
             <div class="lg:col-span-2 space-y-6">
                 <div id="editorPanel" class="hidden space-y-6">
-                    <!-- Routine Info -->
-                    <div class="bg-white rounded-xl p-6 shadow-sm border border-outline-variant/10">
+                    <div class="bg-white rounded-xl p-6 shadow-sm border border-outline/60">
                         <div class="flex justify-between items-start mb-4">
                             <h2 class="font-headline text-xl font-bold">Routine Info</h2>
                             <div class="flex gap-2">
                                 <button onclick="deleteCurrentRoutine()" class="p-2 text-error hover:bg-error/10 rounded-lg transition-colors" title="Delete routine">
                                     <span class="material-symbols-outlined text-sm">delete</span>
                                 </button>
-                                <button onclick="closeEditor()" class="p-2 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors" title="Close">
+                                <button onclick="closeEditor()" class="p-2 text-on-surface-variant hover:bg-surface-low rounded-lg transition-colors" title="Close">
                                     <span class="material-symbols-outlined text-sm">close</span>
                                 </button>
                             </div>
@@ -103,69 +107,56 @@
                         <div class="space-y-4">
                             <div>
                                 <label class="block text-sm font-medium mb-2">Routine Name</label>
-                                <input type="text" id="routineName" class="w-full px-4 py-3 rounded-lg border border-outline-variant/20 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all" placeholder="e.g., Energy Boost HIIT" oninput="autoSave()">
+                                <input type="text" id="routineName" class="w-full px-4 py-3 rounded-lg border border-outline/60 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all" placeholder="e.g., Energy Boost HIIT" oninput="autoSave()">
                             </div>
                             <div>
                                 <label class="block text-sm font-medium mb-2">Description</label>
-                                <textarea id="routineDescription" rows="3" class="w-full px-4 py-3 rounded-lg border border-outline-variant/20 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all" placeholder="Describe this routine..." oninput="autoSave()"></textarea>
+                                <textarea id="routineDescription" rows="3" class="w-full px-4 py-3 rounded-lg border border-outline/60 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all" placeholder="Describe this routine..." oninput="autoSave()"></textarea>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Sessions Editor -->
-                    <div class="bg-white rounded-xl p-6 shadow-sm border border-outline-variant/10">
+                    <div class="bg-white rounded-xl p-6 shadow-sm border border-outline/60">
                         <div class="flex justify-between items-center mb-4">
-                            <h2 class="font-headline text-xl font-bold">Sessions</h2>
+                            <h2 class="font-headline text-xl font-bold">Exercises</h2>
                             <button onclick="addSession()" class="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-full hover:opacity-90 transition-opacity">
                                 <span class="material-symbols-outlined text-sm">add</span>
                                 <span class="text-sm font-medium">Add Exercise</span>
                             </button>
                         </div>
-                        <div id="sessionsList" class="space-y-4">
-                            <!-- Sessions will be added here -->
-                        </div>
+                        <div id="sessionsList" class="space-y-4"></div>
                     </div>
 
-                    <!-- Actions -->
-                    <div class="flex gap-4">
-                        <button onclick="generateQR()" class="flex-1 signature-gradient text-white px-6 py-4 rounded-full font-headline font-bold text-lg shadow-lg hover:opacity-90 transition-all active:scale-95 flex items-center justify-center gap-2">
+                    <div class="flex flex-wrap gap-4">
+                        <button onclick="generateQR()" class="flex-1 min-w-[220px] signature-gradient text-white px-6 py-4 rounded-full font-headline font-bold text-lg shadow-lg hover:opacity-90 transition-all active:scale-95 flex items-center justify-center gap-2">
                             <span class="material-symbols-outlined">qr_code</span>
                             Sync to Phone (QR)
                         </button>
-                        <button onclick="exportRoutine()" class="px-6 py-4 bg-surface-container-low text-primary rounded-full font-headline font-bold text-lg border-2 border-primary hover:bg-primary/5 transition-all flex items-center gap-2">
+                        <button onclick="exportRoutine()" class="px-6 py-4 bg-surface-low text-primary rounded-full font-headline font-bold text-lg border-2 border-primary hover:bg-primary/5 transition-all flex items-center gap-2">
                             <span class="material-symbols-outlined text-sm">download</span>
                             Export
                         </button>
                     </div>
                 </div>
 
-                <!-- Preview Panel (sticky) -->
-                <div class="bg-white rounded-xl p-6 shadow-sm border border-outline-variant/10 sticky top-8" id="previewPanel">
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-outline/60 sticky top-8" id="previewPanel">
                     <h2 class="font-headline text-xl font-bold mb-4">Preview</h2>
-                    
-                    <!-- Preview Card -->
                     <div class="aspect-[16/9] rounded-xl bg-gradient-to-br from-primary-container to-primary mb-4 overflow-hidden relative">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
                         <div class="absolute bottom-6 left-6 right-6 text-white">
                             <h3 id="previewName" class="font-headline text-2xl font-bold mb-1">Routine Name</h3>
-                            <p id="previewSessions" class="text-sm opacity-90">0 sessions</p>
+                            <p id="previewSessions" class="text-sm opacity-90">0 exercises</p>
                         </div>
                     </div>
-
-                    <!-- Session List Preview -->
                     <div class="space-y-2 max-h-96 overflow-y-auto">
                         <h4 class="font-headline text-sm font-bold text-primary uppercase tracking-wider mb-3">Movement Sequence</h4>
-                        <div id="previewList" class="space-y-2">
-                            <!-- Preview items will be added here -->
-                        </div>
+                        <div id="previewList" class="space-y-2"></div>
                     </div>
-
-                    <!-- Stats -->
-                    <div class="mt-6 pt-6 border-t border-outline-variant/10">
+                    <div class="mt-6 pt-6 border-t border-outline/60">
                         <div class="grid grid-cols-3 gap-4">
                             <div class="text-center">
                                 <div id="statTotalSessions" class="font-headline text-2xl font-bold text-primary">0</div>
-                                <div class="text-xs text-on-surface-variant uppercase tracking-wider">Sessions</div>
+                                <div class="text-xs text-on-surface-variant uppercase tracking-wider">Exercises</div>
                             </div>
                             <div class="text-center">
                                 <div id="statTotalTime" class="font-headline text-2xl font-bold text-primary">0</div>
@@ -173,7 +164,7 @@
                             </div>
                             <div class="text-center">
                                 <div id="statMovements" class="font-headline text-2xl font-bold text-primary">0</div>
-                                <div class="text-xs text-on-surface-variant uppercase tracking-wider">Movements</div>
+                                <div class="text-xs text-on-surface-variant uppercase tracking-wider">Timed</div>
                             </div>
                         </div>
                     </div>
@@ -182,12 +173,11 @@
         </div>
     </div>
 
-    <!-- QR Code Modal -->
     <div id="qrModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
         <div class="bg-white rounded-2xl p-8 max-w-md mx-6 shadow-2xl">
             <div class="flex justify-between items-center mb-6">
                 <h3 class="font-headline text-2xl font-bold">Scan to Import</h3>
-                <button onclick="closeQR()" class="p-2 hover:bg-surface-container-low rounded-lg transition-colors">
+                <button onclick="closeQR()" class="p-2 hover:bg-surface-low rounded-lg transition-colors">
                     <span class="material-symbols-outlined">close</span>
                 </button>
             </div>
@@ -197,7 +187,7 @@
                     Open FitFlow app → Tap + → Scan QR Code
                 </p>
                 <div class="flex gap-3 w-full">
-                    <button onclick="downloadQR()" class="flex-1 px-4 py-3 bg-surface-container-low text-primary rounded-full font-medium hover:bg-primary/5 transition-colors flex items-center justify-center gap-2">
+                    <button onclick="downloadQR()" class="flex-1 px-4 py-3 bg-surface-low text-primary rounded-full font-medium hover:bg-primary/5 transition-colors flex items-center justify-center gap-2">
                         <span class="material-symbols-outlined text-sm">download</span>
                         Save QR
                     </button>
@@ -210,42 +200,144 @@
     </div>
 
     <script>
-        // State
-        let routines = {}; // Stored in LocalStorage
+        let routines = {};
+        let sessions = [];
         let currentRoutineId = null;
         let sessionIdCounter = 0;
         let autoSaveTimer = null;
+        let rootDirHandle = null;
+        const ROOT_HANDLE_KEY = 'fitflow-root-dir-handle';
 
-        // Load routines from LocalStorage on startup
-        function loadRoutines() {
-            const saved = localStorage.getItem('fitflow-routines');
-            if (saved) {
-                routines = JSON.parse(saved);
+        const fsSupported = 'showDirectoryPicker' in window;
+
+        async function init() {
+            if (!fsSupported) {
+                document.getElementById('unsupportedBanner').classList.remove('hidden');
+                return;
+            }
+            await restoreFolderHandle();
+            updatePreview();
+        }
+
+        async function restoreFolderHandle() {
+            try {
+                const savedHandle = await getStoredDirHandle();
+                if (savedHandle) {
+                    const permission = await savedHandle.queryPermission({ mode: 'readwrite' });
+                    if (permission === 'granted') {
+                        rootDirHandle = savedHandle;
+                        onFolderReady();
+                        await loadRoutinesFromDisk();
+                    }
+                }
+            } catch (e) {
+                console.warn('Could not restore folder handle', e);
+            }
+        }
+
+        async function pickFolder() {
+            if (!fsSupported) return;
+            try {
+                const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                const permission = await handle.requestPermission({ mode: 'readwrite' });
+                if (permission !== 'granted') return;
+                rootDirHandle = handle;
+                await storeDirHandle(handle);
+                onFolderReady();
+                await loadRoutinesFromDisk();
+            } catch (e) {
+                if (e.name !== 'AbortError') console.error(e);
+            }
+        }
+
+        function onFolderReady() {
+            document.getElementById('newRoutineBtn').disabled = false;
+            const banner = document.getElementById('folderBanner');
+            banner.classList.remove('hidden');
+            banner.textContent = `Saving routines to folder: ${rootDirHandle.name}`;
+        }
+
+        async function storeDirHandle(handle) {
+            if ('indexedDB' in window) {
+                const db = await openHandleDb();
+                const tx = db.transaction('handles', 'readwrite');
+                tx.objectStore('handles').put(handle, ROOT_HANDLE_KEY);
+                await tx.complete?.catch?.(() => {});
+            }
+        }
+
+        async function getStoredDirHandle() {
+            if (!('indexedDB' in window)) return null;
+            const db = await openHandleDb();
+            return await new Promise((resolve, reject) => {
+                const tx = db.transaction('handles', 'readonly');
+                const req = tx.objectStore('handles').get(ROOT_HANDLE_KEY);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function openHandleDb() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open('fitflow-fs', 1);
+                request.onupgradeneeded = () => {
+                    request.result.createObjectStore('handles');
+                };
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function loadRoutinesFromDisk() {
+            routines = {};
+            if (!rootDirHandle) return;
+            for await (const entry of rootDirHandle.values()) {
+                if (entry.kind === 'file' && entry.name.endsWith('.json')) {
+                    const file = await entry.getFile();
+                    try {
+                        const json = JSON.parse(await file.text());
+                        if (json && json.id) routines[json.id] = json;
+                    } catch (e) {
+                        console.warn('Skipping invalid routine file', entry.name, e);
+                    }
+                }
             }
             renderRoutineList();
         }
 
-        // Save routines to LocalStorage
-        function saveRoutines() {
-            localStorage.setItem('fitflow-routines', JSON.stringify(routines));
-            renderRoutineList();
+        async function writeRoutineToDisk(routine) {
+            if (!rootDirHandle) return;
+            const fileName = slugify(routine.name || routine.id) + '.json';
+            const fileHandle = await rootDirHandle.getFileHandle(fileName, { create: true });
+            const writable = await fileHandle.createWritable();
+            await writable.write(JSON.stringify(routine, null, 2));
+            await writable.close();
         }
 
-        // Auto-save current routine
-        function autoSave() {
-            clearTimeout(autoSaveTimer);
-            autoSaveTimer = setTimeout(() => {
-                if (currentRoutineId && routines[currentRoutineId]) {
-                    routines[currentRoutineId].name = document.getElementById('routineName').value;
-                    routines[currentRoutineId].description = document.getElementById('routineDescription').value;
-                    saveRoutines();
-                    updatePreview();
-                }
-            }, 500);
+        async function deleteRoutineFromDisk(routine) {
+            if (!rootDirHandle) return;
+            const fileName = slugify(routine.name || routine.id) + '.json';
+            try {
+                await rootDirHandle.removeEntry(fileName);
+            } catch (e) {
+                console.warn('Failed to delete file', e);
+            }
         }
 
-        // Show new routine form
+        function slugify(str) {
+            return String(str || 'routine')
+                .toLowerCase()
+                .trim()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '') || 'routine';
+        }
+
+        async function refreshFolder() {
+            await loadRoutinesFromDisk();
+        }
+
         function showNewRoutine() {
+            if (!rootDirHandle) return;
             currentRoutineId = `routine-${Date.now()}`;
             routines[currentRoutineId] = {
                 id: currentRoutineId,
@@ -256,70 +348,67 @@
                 sessions: []
             };
             sessionIdCounter = 0;
-            saveRoutines();
             loadEditor(currentRoutineId);
+            saveCurrentRoutine();
         }
 
-        // Load routine into editor
         function loadEditor(routineId) {
             currentRoutineId = routineId;
             const routine = routines[routineId];
-            
+            if (!routine) return;
             document.getElementById('routineName').value = routine.name;
             document.getElementById('routineDescription').value = routine.description || '';
             document.getElementById('editorPanel').classList.remove('hidden');
-            
-            // Load sessions
-            sessions = routine.sessions || [];
+            sessions = [...(routine.sessions || [])];
             sessionIdCounter = sessions.length;
             renderSessions();
             updatePreview();
+            renderRoutineList();
         }
 
-        // Close editor
         function closeEditor() {
             currentRoutineId = null;
             document.getElementById('editorPanel').classList.add('hidden');
+            sessions = [];
+            updatePreview();
+            renderRoutineList();
         }
 
-        // Delete current routine
-        function deleteCurrentRoutine() {
-            if (confirm('Delete this routine?')) {
-                delete routines[currentRoutineId];
-                saveRoutines();
-                closeEditor();
-            }
+        async function deleteCurrentRoutine() {
+            if (!currentRoutineId || !routines[currentRoutineId]) return;
+            if (!confirm('Delete this routine?')) return;
+            const routine = routines[currentRoutineId];
+            delete routines[currentRoutineId];
+            await deleteRoutineFromDisk(routine);
+            closeEditor();
+            renderRoutineList();
         }
 
-        // Render routine list
         function renderRoutineList() {
             const container = document.getElementById('routineList');
-            const routineIds = Object.keys(routines);
-            
+            const routineIds = Object.keys(routines).sort((a, b) => (routines[b].updatedAt || 0) - (routines[a].updatedAt || 0));
             if (routineIds.length === 0) {
                 container.innerHTML = `
                     <div class="text-center py-8 text-on-surface-variant">
                         <span class="material-symbols-outlined text-4xl mb-2 opacity-50">fitness_center</span>
                         <p class="text-sm">No routines yet</p>
-                        <p class="text-xs mt-1">Click "New Routine" to create one</p>
+                        <p class="text-xs mt-1">Choose a folder, then create one</p>
                     </div>
                 `;
                 return;
             }
-            
             container.innerHTML = routineIds.map(id => {
                 const r = routines[id];
                 const sessionCount = r.sessions?.length || 0;
                 return `
-                    <div onclick="loadEditor('${id}')" class="p-4 rounded-lg border border-outline-variant/10 hover:border-primary/50 hover:bg-primary/5 cursor-pointer transition-all ${currentRoutineId === id ? 'border-primary bg-primary/5' : ''}">
-                        <div class="font-medium text-sm mb-1">${r.name}</div>
-                        <div class="text-xs text-on-surface-variant">${sessionCount} session${sessionCount !== 1 ? 's' : ''}</div>
+                    <div onclick="loadEditor('${id}')" class="p-4 rounded-lg border border-outline/60 hover:border-primary/50 hover:bg-primary/5 cursor-pointer transition-all ${currentRoutineId === id ? 'border-primary bg-primary/5' : ''}">
+                        <div class="font-medium text-sm mb-1">${escapeHtml(r.name)}</div>
+                        <div class="text-xs text-on-surface-variant">${sessionCount} exercise${sessionCount !== 1 ? 's' : ''}</div>
                     </div>
                 `;
             }).join('');
         }
 
-        // Add a new session
         function addSession() {
             const session = {
                 id: `session-${sessionIdCounter++}`,
@@ -335,23 +424,22 @@
             sessions.push(session);
             renderSessions();
             updatePreview();
+            autoSave();
         }
 
-        // Remove a session
         function removeSession(index) {
             sessions.splice(index, 1);
             sessions.forEach((s, i) => s.order = i);
             renderSessions();
             updatePreview();
+            autoSave();
         }
 
-        // Update session
         function updateSession(index, field, value) {
             sessions[index][field] = value;
             updatePreview();
         }
 
-        // Move session up/down
         function moveSession(index, direction) {
             const newIndex = index + direction;
             if (newIndex < 0 || newIndex >= sessions.length) return;
@@ -359,89 +447,66 @@
             sessions.forEach((s, i) => s.order = i);
             renderSessions();
             updatePreview();
+            autoSave();
         }
 
-        // Handle media upload
         function handleMediaUpload(index, event) {
             const file = event.target.files[0];
             if (!file) return;
-            
             const reader = new FileReader();
             reader.onload = function(e) {
                 sessions[index].mediaData = e.target.result;
-                sessions[index].mediaType = file.type.startsWith('video') ? 'video' : 
-                                           file.type.includes('gif') ? 'gif' : 'image';
+                sessions[index].mediaType = file.type.startsWith('video') ? 'video' : file.type.includes('gif') ? 'gif' : 'image';
                 renderSessions();
                 updatePreview();
+                autoSave();
             };
             reader.readAsDataURL(file);
         }
 
-        // Render sessions editor
         function renderSessions() {
             const container = document.getElementById('sessionsList');
             container.innerHTML = sessions.map((session, index) => `
-                <div class="border border-outline-variant/10 rounded-lg p-4 bg-white">
+                <div class="border border-outline/60 rounded-lg p-4 bg-white">
                     <div class="flex justify-between items-start mb-4">
                         <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center font-headline font-bold text-sm">
-                                ${index + 1}
-                            </div>
+                            <div class="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center font-headline font-bold text-sm">${index + 1}</div>
                             <span class="font-medium text-sm">Exercise</span>
                         </div>
                         <div class="flex items-center gap-2">
-                            <button onclick="moveSession(${index}, -1)" ${index === 0 ? 'disabled' : ''} class="p-2 hover:bg-surface-container-low rounded-lg transition-colors disabled:opacity-30">
-                                <span class="material-symbols-outlined text-sm">arrow_upward</span>
-                            </button>
-                            <button onclick="moveSession(${index}, 1)" ${index === sessions.length - 1 ? 'disabled' : ''} class="p-2 hover:bg-surface-container-low rounded-lg transition-colors disabled:opacity-30">
-                                <span class="material-symbols-outlined text-sm">arrow_downward</span>
-                            </button>
-                            <button onclick="removeSession(${index})" class="p-2 hover:bg-error/10 text-error rounded-lg transition-colors">
-                                <span class="material-symbols-outlined text-sm">delete</span>
-                            </button>
+                            <button onclick="moveSession(${index}, -1)" ${index === 0 ? 'disabled' : ''} class="p-2 hover:bg-surface-low rounded-lg transition-colors disabled:opacity-30"><span class="material-symbols-outlined text-sm">arrow_upward</span></button>
+                            <button onclick="moveSession(${index}, 1)" ${index === sessions.length - 1 ? 'disabled' : ''} class="p-2 hover:bg-surface-low rounded-lg transition-colors disabled:opacity-30"><span class="material-symbols-outlined text-sm">arrow_downward</span></button>
+                            <button onclick="removeSession(${index})" class="p-2 hover:bg-error/10 text-error rounded-lg transition-colors"><span class="material-symbols-outlined text-sm">delete</span></button>
                         </div>
                     </div>
-                    
                     <div class="space-y-3">
                         <div>
                             <label class="block text-xs font-medium text-on-surface-variant mb-1">Exercise Name</label>
-                            <input type="text" value="${session.name}" onchange="updateSession(${index}, 'name', this.value); autoSave()" 
-                                class="w-full px-3 py-2 rounded-lg border border-outline-variant/20 text-sm outline-none focus:border-primary"
-                                placeholder="Exercise name">
+                            <input type="text" value="${escapeAttr(session.name)}" onchange="updateSession(${index}, 'name', this.value); autoSave()" class="w-full px-3 py-2 rounded-lg border border-outline/60 text-sm outline-none focus:border-primary" placeholder="Exercise name">
                         </div>
-                        
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-medium text-on-surface-variant mb-1">Duration (seconds)</label>
-                                <input type="number" value="${session.duration || ''}" onchange="updateSession(${index}, 'duration', this.value ? parseInt(this.value) : null); autoSave()" 
-                                    class="w-full px-3 py-2 rounded-lg border border-outline-variant/20 text-sm outline-none focus:border-primary"
-                                    placeholder="Leave empty for no timer">
+                                <input type="number" value="${session.duration ?? ''}" onchange="updateSession(${index}, 'duration', this.value ? parseInt(this.value) : null); autoSave()" class="w-full px-3 py-2 rounded-lg border border-outline/60 text-sm outline-none focus:border-primary" placeholder="Leave empty for no timer">
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-on-surface-variant mb-1">Rest After (seconds)</label>
-                                <input type="number" value="${session.restAfter}" onchange="updateSession(${index}, 'restAfter', parseInt(this.value) || 0); autoSave()" 
-                                    class="w-full px-3 py-2 rounded-lg border border-outline-variant/20 text-sm outline-none focus:border-primary">
+                                <input type="number" value="${session.restAfter ?? 0}" onchange="updateSession(${index}, 'restAfter', parseInt(this.value) || 0); autoSave()" class="w-full px-3 py-2 rounded-lg border border-outline/60 text-sm outline-none focus:border-primary">
                             </div>
                         </div>
-                        
                         <div>
                             <label class="block text-xs font-medium text-on-surface-variant mb-1">Audio Label (for TTS)</label>
-                            <input type="text" value="${session.audioLabel || session.name}" onchange="updateSession(${index}, 'audioLabel', this.value); autoSave()" 
-                                class="w-full px-3 py-2 rounded-lg border border-outline-variant/20 text-sm outline-none focus:border-primary"
-                                placeholder="What the app will say">
+                            <input type="text" value="${escapeAttr(session.audioLabel || session.name)}" onchange="updateSession(${index}, 'audioLabel', this.value); autoSave()" class="w-full px-3 py-2 rounded-lg border border-outline/60 text-sm outline-none focus:border-primary" placeholder="What the app will say">
                         </div>
-                        
                         <div>
                             <label class="block text-xs font-medium text-on-surface-variant mb-2">Media (Optional)</label>
                             <div class="flex items-center gap-3">
-                                <label class="flex-1 px-4 py-2 bg-surface-container-low text-on-surface-variant rounded-lg text-sm text-center cursor-pointer hover:bg-surface-container-high transition-colors">
+                                <label class="flex-1 px-4 py-2 bg-surface-low text-on-surface-variant rounded-lg text-sm text-center cursor-pointer hover:bg-surface-high transition-colors">
                                     <span class="material-symbols-outlined text-sm align-middle mr-1">upload</span>
                                     Upload Media
                                     <input type="file" accept="image/*,video/*" onchange="handleMediaUpload(${index}, event)" class="hidden">
                                 </label>
-                                ${session.mediaData ? `
-                                    <span class="text-xs text-primary font-medium">✓ Media attached</span>
-                                ` : ''}
+                                ${session.mediaData ? `<span class="text-xs text-primary font-medium">✓ Media attached</span>` : ''}
                             </div>
                         </div>
                     </div>
@@ -449,145 +514,100 @@
             `).join('');
         }
 
-        // Update preview
         function updatePreview() {
-            const name = document.getElementById('routineName').value || 'Routine Name';
-            const description = document.getElementById('routineDescription').value;
-            
+            const name = document.getElementById('routineName')?.value || 'Routine Name';
             document.getElementById('previewName').textContent = name;
-            document.getElementById('previewSessions').textContent = `${sessions.length} sessions`;
-            
-            // Preview list
+            document.getElementById('previewSessions').textContent = `${sessions.length} exercise${sessions.length !== 1 ? 's' : ''}`;
             const previewList = document.getElementById('previewList');
             previewList.innerHTML = sessions.map((s, i) => `
-                <div class="flex items-center gap-3 p-3 rounded-lg bg-surface-container-lowest">
-                    <div class="w-6 h-6 rounded-full bg-primary-container flex items-center justify-center font-headline font-bold text-xs">
-                        ${i + 1}
-                    </div>
+                <div class="flex items-center gap-3 p-3 rounded-lg bg-surface-low">
+                    <div class="w-6 h-6 rounded-full bg-primary-container flex items-center justify-center font-headline font-bold text-xs">${i + 1}</div>
                     <div class="flex-1">
-                        <div class="font-medium text-sm">${s.name}</div>
-                        <div class="text-xs text-on-surface-variant">${s.duration ? `${s.duration}s` : 'No timer'} • ${s.restAfter}s rest</div>
+                        <div class="font-medium text-sm">${escapeHtml(s.name)}</div>
+                        <div class="text-xs text-on-surface-variant">${s.duration ? `${s.duration}s` : 'No timer'} • ${s.restAfter || 0}s rest</div>
                     </div>
                 </div>
             `).join('');
-            
-            // Stats
             document.getElementById('statTotalSessions').textContent = sessions.length;
-            const totalTime = Math.round(sessions.reduce((acc, s) => acc + (s.duration || 0) + s.restAfter, 0) / 60);
+            const totalTime = Math.round(sessions.reduce((acc, s) => acc + (s.duration || 0) + (s.restAfter || 0), 0) / 60);
             document.getElementById('statTotalTime').textContent = totalTime;
-            document.getElementById('statMovements').textContent = sessions.filter(s => s.type === 'movement').length;
+            document.getElementById('statMovements').textContent = sessions.filter(s => !!s.duration).length;
         }
 
-        // Generate QR code
-        function generateQR() {
-            if (!currentRoutineId) return;
-            
-            const routine = {
-                version: "1.0",
-                routine: {
-                    id: currentRoutineId,
-                    name: document.getElementById('routineName').value,
-                    description: document.getElementById('routineDescription').value,
-                    createdAt: Date.now(),
-                    updatedAt: Date.now(),
-                    sessions: sessions.map((s, i) => ({
-                        id: s.id,
-                        type: s.type,
-                        name: s.name,
-                        duration: s.duration,
-                        restAfter: s.restAfter,
-                        mediaPath: s.mediaData ? `media/${s.id}-media` : null,
-                        mediaType: s.mediaType,
-                        audioLabel: s.audioLabel || s.name,
-                        order: i
-                    }))
-                }
+        function buildCurrentRoutine() {
+            if (!currentRoutineId) return null;
+            return {
+                id: currentRoutineId,
+                name: document.getElementById('routineName').value || 'Untitled Routine',
+                description: document.getElementById('routineDescription').value || '',
+                createdAt: routines[currentRoutineId]?.createdAt || Date.now(),
+                updatedAt: Date.now(),
+                sessions: sessions.map((s, i) => ({ ...s, order: i }))
             };
-            
-            // For QR, we'll create a small JSON (without media data)
-            // In production, this would be a URL to download the full routine
-            const qrData = JSON.stringify(routine);
-            
-            // Generate QR code
+        }
+
+        function autoSave() {
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => saveCurrentRoutine(), 400);
+        }
+
+        async function saveCurrentRoutine() {
+            if (!currentRoutineId || !rootDirHandle) return;
+            const routine = buildCurrentRoutine();
+            routines[currentRoutineId] = routine;
+            await writeRoutineToDisk(routine);
+            renderRoutineList();
+            updatePreview();
+        }
+
+        function generateQR() {
+            const routine = buildCurrentRoutine();
+            if (!routine) return;
+            const qrData = JSON.stringify({ version: '1.0', routine });
             const canvas = document.getElementById('qrCanvas');
             QRCode.toCanvas(canvas, qrData, {
                 width: 256,
                 margin: 2,
-                color: {
-                    dark: '#8DA399',
-                    light: '#ffffff'
-                }
-            }, function (error) {
-                if (error) console.error(error);
-                document.getElementById('qrModal').classList.remove('hidden');
+                color: { dark: '#8DA399', light: '#ffffff' }
+            }, function(error) {
+                if (!error) document.getElementById('qrModal').classList.remove('hidden');
             });
         }
 
-        // Download QR code
         function downloadQR() {
             const canvas = document.getElementById('qrCanvas');
-            canvas.toBlob(function(blob) {
-                saveAs(blob, 'fitflow-qr.png');
-            });
+            canvas.toBlob(blob => saveAs(blob, 'fitflow-qr.png'));
         }
 
-        // Close QR modal
         function closeQR() {
             document.getElementById('qrModal').classList.add('hidden');
         }
 
-        // Export routine
         function exportRoutine() {
-            const name = document.getElementById('routineName').value || 'Untitled Routine';
-            const description = document.getElementById('routineDescription').value;
-            
-            const routine = {
-                version: "1.0",
-                routine: {
-                    id: currentRoutineId || `routine-${Date.now()}`,
-                    name: name,
-                    description: description,
-                    createdAt: Date.now(),
-                    updatedAt: Date.now(),
-                    coverMediaPath: null,
-                    sessions: sessions.map((s, i) => ({
-                        id: s.id,
-                        type: s.type,
-                        name: s.name,
-                        duration: s.duration,
-                        restAfter: s.restAfter,
-                        mediaPath: s.mediaData ? `media/${s.id}-media` : null,
-                        mediaType: s.mediaType,
-                        audioLabel: s.audioLabel || s.name,
-                        order: i
-                    }))
-                }
-            };
-            
-            // Create ZIP
+            const routine = buildCurrentRoutine();
+            if (!routine) return;
+            const payload = { version: '1.0', routine };
             const zip = new JSZip();
-            zip.file("manifest.json", JSON.stringify(routine, null, 2));
-            
-            // Add media files
-            const mediaFolder = zip.folder("media");
+            zip.file('manifest.json', JSON.stringify(payload, null, 2));
+            const mediaFolder = zip.folder('media');
             sessions.forEach(s => {
                 if (s.mediaData) {
                     const base64Data = s.mediaData.split(',')[1];
-                    const extension = s.mediaType === 'video' ? 'mp4' : 
-                                     s.mediaType === 'gif' ? 'gif' : 'png';
-                    mediaFolder.file(`${s.id}-media.${extension}`, base64Data, {base64: true});
+                    const extension = s.mediaType === 'video' ? 'mp4' : s.mediaType === 'gif' ? 'gif' : 'png';
+                    mediaFolder.file(`${s.id}-media.${extension}`, base64Data, { base64: true });
                 }
             });
-            
-            // Generate and download
-            zip.generateAsync({type: "blob"}).then(function(content) {
-                saveAs(content, `${name.replace(/[^a-z0-9]/gi, '-').toLowerCase()}.routine`);
+            zip.generateAsync({ type: 'blob' }).then(content => {
+                saveAs(content, `${slugify(routine.name)}.routine`);
             });
         }
 
-        // Initialize
-        loadRoutines();
-        updatePreview();
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
+        }
+        function escapeAttr(str) { return escapeHtml(str); }
+
+        init();
     </script>
 </body>
 </html>
