@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.lobster.fitflow.data.MockData
+import com.lobster.fitflow.ui.screens.QRScannerScreen
 import com.lobster.fitflow.data.model.Routine
 import com.lobster.fitflow.data.model.SessionType
 import com.lobster.fitflow.util.RoutineImporter
@@ -34,6 +35,8 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+
+// Import QRScannerScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,6 +50,8 @@ fun HomeScreen() {
     var selectedRoutine by remember { mutableStateOf<Routine?>(null) }
     var showRoutinePreview by remember { mutableStateOf(false) }
     var showWorkout by remember { mutableStateOf(false) }
+    var showQRScanner by remember { mutableStateOf(false) }
+    var showImportMenu by remember { mutableStateOf(false) }
     
     // Import functionality
     val importer = remember { RoutineImporter(context) }
@@ -107,16 +112,49 @@ fun HomeScreen() {
                     titleContentColor = MaterialTheme.colorScheme.primary
                 ),
                 actions = {
-                    // Import button
-                    IconButton(onClick = {
-                        // OpenDocument doesn't need permission - it grants temporary access
-                        launcher.launch(arrayOf("application/zip", "application/json", "*/*"))
-                    }) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = "Import routine",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                    Box {
+                        IconButton(onClick = { showImportMenu = true }) {
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = "Import routine",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        
+                        // Simple dropdown menu
+                        if (showImportMenu) {
+                            androidx.compose.material3.DropdownMenu(
+                                expanded = showImportMenu,
+                                onDismissRequest = { showImportMenu = false }
+                            ) {
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text("Scan QR Code") },
+                                    onClick = {
+                                        showImportMenu = false
+                                        showQRScanner = true
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            androidx.compose.material.icons.Icons.Default.QrCodeScanner,
+                                            contentDescription = null
+                                        )
+                                    }
+                                )
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text("Import from File") },
+                                    onClick = {
+                                        showImportMenu = false
+                                        launcher.launch(arrayOf("application/zip", "application/json", "*/*"))
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            androidx.compose.material.icons.Icons.Default.FolderOpen,
+                                            contentDescription = null
+                                        )
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             )
@@ -195,6 +233,18 @@ fun HomeScreen() {
             onBack = {
                 showWorkout = false
                 selectedRoutine = null
+            }
+        )
+    }
+    
+    // QR Scanner screen
+    if (showQRScanner) {
+        QRScannerScreen(
+            onRoutineImported = { routine ->
+                importedRoutines = importedRoutines + routine
+            },
+            onBack = {
+                showQRScanner = false
             }
         )
     }
