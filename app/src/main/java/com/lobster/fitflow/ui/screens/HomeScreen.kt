@@ -139,12 +139,6 @@ fun HomeScreen() {
                                     onClick = {
                                         showImportMenu = false
                                         showQRScanner = true
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            androidx.compose.material.icons.Icons.Default.QrCodeScanner,
-                                            contentDescription = null
-                                        )
                                     }
                                 )
                                 androidx.compose.material3.DropdownMenuItem(
@@ -152,12 +146,6 @@ fun HomeScreen() {
                                     onClick = {
                                         showImportMenu = false
                                         launcher.launch(arrayOf("application/zip", "application/json", "*/*"))
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            androidx.compose.material.icons.Icons.Default.FolderOpen,
-                                            contentDescription = null
-                                        )
                                     }
                                 )
                             }
