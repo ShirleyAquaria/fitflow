@@ -1,9 +1,6 @@
 package com.lobster.fitflow.ui.screens
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,7 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.core.content.ContextCompat
 import com.lobster.fitflow.data.MockData
 import com.lobster.fitflow.data.model.Routine
 import com.lobster.fitflow.data.model.SessionType
@@ -55,9 +51,9 @@ fun HomeScreen() {
     // Import functionality
     val importer = remember { RoutineImporter(context) }
     
-    // File picker launcher
+    // File picker launcher - use OpenDocument to get local file browser
     val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         uri?.let {
             // Copy to temp file and import
@@ -84,12 +80,12 @@ fun HomeScreen() {
         }
     }
     
-    // Permission launcher for Android 13+
+    // Permission launcher for Android 13+ (not needed for OpenDocument, but keeping for compatibility)
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
-            launcher.launch("*/*")
+            launcher.launch(arrayOf("application/zip", "application/json", "*/*"))
         } else {
             Toast.makeText(context, "Permission denied", Toast.LENGTH_SHORT).show()
         }
@@ -113,19 +109,8 @@ fun HomeScreen() {
                 actions = {
                     // Import button
                     IconButton(onClick = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            if (ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.READ_MEDIA_IMAGES
-                                ) == PackageManager.PERMISSION_GRANTED
-                            ) {
-                                launcher.launch("*/*")
-                            } else {
-                                permissionLauncher.launch(Manifest.permission.READ_MEDIA_IMAGES)
-                            }
-                        } else {
-                            launcher.launch("*/*")
-                        }
+                        // OpenDocument doesn't need permission - it grants temporary access
+                        launcher.launch(arrayOf("application/zip", "application/json", "*/*"))
                     }) {
                         Icon(
                             Icons.Default.Add,
