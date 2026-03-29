@@ -74,8 +74,15 @@ fun HomeScreen() {
                 val result = importer.importRoutine(tempFile)
                 withContext(Dispatchers.Main) {
                     if (result.success && result.routine != null) {
-                        importedRoutines = importedRoutines + result.routine
-                        Toast.makeText(context, "Imported: ${result.routine.name}", Toast.LENGTH_SHORT).show()
+                        val routine = result.routine
+                        val alreadyExists = importedRoutines.any { existing -> existing.id == routine.id }
+                        importedRoutines = importedRoutines
+                            .filterNot { existing -> existing.id == routine.id } + routine
+                        Toast.makeText(
+                            context,
+                            if (alreadyExists) "Updated: ${routine.name}" else "Imported: ${routine.name}",
+                            Toast.LENGTH_SHORT
+                        ).show()
                     } else {
                         Toast.makeText(context, "Import failed: ${result.error}", Toast.LENGTH_LONG).show()
                     }

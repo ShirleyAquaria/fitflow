@@ -37,9 +37,24 @@ class RoutineImporter(private val context: Context) {
                 routinesDir.mkdirs()
             }
             
-            // Create unique directory for this routine
-            val routineId = java.util.UUID.randomUUID().toString()
+            // Read manifest first so routine ID stays stable across re-imports/updates
+            val manifestText = ZipFile(zipFile).use { zip ->
+                val manifestEntry = zip.getEntry("manifest.json")
+                    ?: return@withContext RoutineImportResult(
+                        success = false,
+                        error = "manifest.json not found in .routine file"
+                    )
+                zip.getInputStream(manifestEntry).bufferedReader().use { it.readText() }
+            }
+            val manifestJson = JSONObject(manifestText)
+            val routineJson = manifestJson.getJSONObject("routine")
+            val routineId = routineJson.getString("id")
+
+            // Re-import/update replaces the existing routine folder for the same ID
             val routineDir = File(routinesDir, routineId)
+            if (routineDir.exists()) {
+                routineDir.deleteRecursively()
+            }
             routineDir.mkdirs()
             
             // Extract ZIP
@@ -50,10 +65,7 @@ class RoutineImporter(private val context: Context) {
                     if (entry.isDirectory) {
                         outputFile.mkdirs()
                     } else {
-                        // Ensure parent directory exists
                         outputFile.parentFile?.mkdirs()
-                        
-                        // Extract file
                         zip.getInputStream(entry).use { input ->
                             outputFile.outputStream().use { output ->
                                 input.copyTo(output)
@@ -72,11 +84,11 @@ class RoutineImporter(private val context: Context) {
                 )
             }
             
-            val manifestJson = JSONObject(manifestFile.readText())
-            val routineJson = manifestJson.getJSONObject("routine")
+            val manifestJsonFromDisk = JSONObject(manifestFile.readText())
+            val routineJsonFromDisk = manifestJsonFromDisk.getJSONObject("routine")
             
             // Parse routine
-            val routine = parseRoutine(routineJson, routineDir)
+            val routine = parseRoutine(routineJsonFromDisk, routineDir)
             
             RoutineImportResult(
                 success = true,
