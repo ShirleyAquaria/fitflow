@@ -295,8 +295,12 @@
                 if (entry.kind === 'file' && entry.name.endsWith('.json')) {
                     const file = await entry.getFile();
                     try {
-                        const json = JSON.parse(await file.text());
-                        if (json && json.id) routines[json.id] = json;
+                        const raw = JSON.parse(await file.text());
+                        // Support both plain routine JSON and exported manifest shape { version, routine }
+                        const routine = raw?.routine ? raw.routine : raw;
+                        if (routine && routine.id) {
+                            routines[routine.id] = routine;
+                        }
                     } catch (e) {
                         console.warn('Skipping invalid routine file', entry.name, e);
                     }
