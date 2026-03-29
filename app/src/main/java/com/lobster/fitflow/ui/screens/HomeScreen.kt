@@ -33,6 +33,10 @@ import com.lobster.fitflow.data.MockData
 import com.lobster.fitflow.data.model.Routine
 import com.lobster.fitflow.data.model.SessionType
 import com.lobster.fitflow.util.RoutineImporter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,9 +69,9 @@ fun HomeScreen() {
             }
             
             // Import in background
-            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            GlobalScope.launch(Dispatchers.IO) {
                 val result = importer.importRoutine(tempFile)
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                withContext(Dispatchers.Main) {
                     if (result.success && result.routine != null) {
                         importedRoutines = importedRoutines + result.routine
                         Toast.makeText(context, "Imported: ${result.routine.name}", Toast.LENGTH_SHORT).show()
@@ -171,7 +175,7 @@ fun HomeScreen() {
             }
             
             // Routine cards
-            items(routines, key = { it.id }) { routine ->
+            items(allRoutines, key = { it.id }) { routine ->
                 RoutineHeroCard(
                     routine = routine,
                     onClick = {
